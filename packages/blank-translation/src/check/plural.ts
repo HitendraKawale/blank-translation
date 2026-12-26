@@ -6,6 +6,8 @@ export type PluralForms = {
   readonly all: ReadonlySet<string>;
   /** Forms that a whole number from 0 to 1000 can select. Polish "other", for example, only matches fractions. */
   readonly common: ReadonlySet<string>;
+  /** Forms for exactly one number, such as Arabic "two". Russian "one" is not here, because 21 also uses it. */
+  readonly exact: ReadonlySet<string>;
 };
 
 const cache = new Map<string, PluralForms>();
@@ -22,9 +24,16 @@ export function pluralForms(locale: string, kind: Exclude<ChoiceKind, 'select'>)
     );
   }
   const rules = new Intl.PluralRules(locale, { type: kind === 'plural' ? 'cardinal' : 'ordinal' });
-  const common = new Set<string>();
-  for (let n = 0; n <= 1000; n++) common.add(rules.select(n));
-  const forms = { all: new Set<string>(rules.resolvedOptions().pluralCategories), common };
+  const uses = new Map<string, number>();
+  for (let n = 0; n <= 1000; n++) {
+    const form = rules.select(n);
+    uses.set(form, (uses.get(form) ?? 0) + 1);
+  }
+  const forms: PluralForms = {
+    all: new Set<string>(rules.resolvedOptions().pluralCategories),
+    common: new Set(uses.keys()),
+    exact: new Set([...uses].filter(([, count]) => count === 1).map(([form]) => form)),
+  };
   cache.set(key, forms);
   return forms;
 }

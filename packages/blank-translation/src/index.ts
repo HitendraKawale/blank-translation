@@ -6,5 +6,20 @@ export {
   type IssueCode,
   type Verdict,
 } from './check/check.ts';
+export { type BlankTranslation, blankTranslation, type Config } from './config.ts';
 export { BlankTranslationError, type ErrorCode } from './errors.ts';
+export {
+  defineLocales,
+  type LocaleEntry,
+  type LocaleFile,
+  type Locales,
+  type Translations,
+} from './locales.ts';
 export { type ChoiceKind, type MessageNode, parseMessage } from './message.ts';
+export type {
+  Model,
+  ModelMessage,
+  ModelRequest,
+  SourceMessage,
+  TranslateResult,
+} from './translate.ts';

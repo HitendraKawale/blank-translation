@@ -1,4 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "lib": ["es2023", "dom"],
+    "paths": {
+      "blank-translation/request": ["./src/react/request-missing.ts"],
+      "blank-translation/react/provider": ["./src/react/provider.ts"],
+      "blank-translation/react": ["./src/react/client.ts"],
+      "blank-translation/server": ["./src/react/server.ts"]
+    }
+  },
   "include": ["src", "test", "*.config.ts"]
 }

@@ -7,14 +7,15 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "pnpm -r build",
+    "build": "pnpm --filter blank-translation build && pnpm --filter './examples/*' build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "biome check --error-on-warnings",
     "fix": "biome check --write",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm lint && pnpm --filter blank-translation build && pnpm typecheck && pnpm test",
     "changeset": "changeset",
-    "release": "pnpm check && changeset publish"
+    "release": "pnpm check && changeset publish",
+    "test:e2e": "pnpm build && pnpm --filter e2e test:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

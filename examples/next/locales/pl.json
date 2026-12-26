@@ -1,0 +1,42 @@
+{
+  "141a4c9fd531bd17": {
+    "source": "New here? Read <x0>the guide</x0> before you <x1>invite your team</x1>.",
+    "target": "Nowy tutaj? Przeczytaj <x0>przewodnik</x0>, zanim <x1>zaprosisz zespół</x1>.",
+    "state": "accepted"
+  },
+  "1bc9fb073d298bc4": {
+    "source": "Good morning, <x0>{name}</x0>",
+    "target": "Dzień dobry, <x0>{name}</x0>",
+    "state": "accepted"
+  },
+  "4722f586976c0832": {
+    "source": "{role, select, admin {You can delete messages.} other {Ask an admin to delete messages.}}",
+    "target": "{role, select, admin {Możesz usuwać wiadomości.} other {Poproś administratora o usunięcie wiadomości.}}",
+    "state": "accepted"
+  },
+  "708dbf13f6acc77e": {
+    "source": "Team inbox",
+    "target": "Skrzynka zespołu",
+    "state": "accepted"
+  },
+  "79db00b6d6403458": {
+    "source": "Receive",
+    "target": "Odbierz",
+    "state": "accepted"
+  },
+  "b48e3e7900ece2e2": {
+    "source": "You have <x0>{count, plural, one {# unread message} other {# unread messages}}</x0>.",
+    "target": "Masz <x0>{count, plural, one {# nieprzeczytaną wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanych wiadomości}}</x0>.",
+    "state": "accepted"
+  },
+  "d5aa73a35c88aa12": {
+    "source": "Switch role",
+    "target": "Zmień rolę",
+    "state": "accepted"
+  },
+  "fad38d25800fc1ba": {
+    "source": "Search messages",
+    "target": "Szukaj wiadomości",
+    "state": "accepted"
+  }
+}

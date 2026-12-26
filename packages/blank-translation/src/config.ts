@@ -1,0 +1,75 @@
+import { BlankTranslationError } from './errors.ts';
+import {
+  type Model,
+  type SourceMessage,
+  type TranslateOptions,
+  type TranslateResult,
+  translateMessages,
+} from './translate.ts';
+
+export type Config<Locale extends string> = {
+  /** The language your code is written in. */
+  readonly sourceLocale: NoInfer<Locale>;
+  /** Every language of your app, including the source language, as BCP 47 tags. */
+  readonly locales: readonly Locale[];
+  /** `aiSdk(...)` from `blank-translation/ai-sdk`, or your own function. */
+  readonly model: Model;
+  /** Style rules for the model: tone, formality, words to keep in English. */
+  readonly instructions?: string;
+  /** Folder for the translation files. Default: `locales`. */
+  readonly directory?: string;
+  /** More folders with source code, such as a shared package: `['../../packages/ui/src']`. */
+  readonly include?: readonly string[];
+};
+
+export type BlankTranslation<Locale extends string> = {
+  readonly sourceLocale: Locale;
+  readonly locales: readonly Locale[];
+  readonly directory: string;
+  readonly include: readonly string[];
+  /** Translates messages from your source language and checks every answer. */
+  translateMessages(input: {
+    readonly to: Locale;
+    readonly messages: readonly SourceMessage[];
+    readonly onBatch?: TranslateOptions['onBatch'];
+  }): Promise<TranslateResult[]>;
+};
+
+/** Your setup, in one typed place. Export it from `translation.ts`. */
+export function blankTranslation<const Locale extends string>(
+  config: Config<Locale>,
+): BlankTranslation<Locale> {
+  const { locales, model, instructions, directory = 'locales', include = [] } = config;
+  const sourceLocale: Locale = config.sourceLocale;
+  const fail = (why: string): never => {
+    throw new BlankTranslationError('invalid-config', why);
+  };
+  if (!locales.includes(sourceLocale))
+    fail(`locales must include the source locale "${sourceLocale}"`);
+  if (new Set(locales).size !== locales.length) fail('locales has the same locale twice');
+  if (typeof model !== 'function')
+    fail('model must be a function, such as aiSdk("provider/model")');
+  for (const locale of locales) {
+    let known = false;
+    try {
+      known = Intl.PluralRules.supportedLocalesOf(locale).length > 0;
+    } catch {}
+    if (!known)
+      fail(`"${locale}" is not a locale this runtime knows. Use a BCP 47 tag such as "pt-BR"`);
+  }
+  return {
+    sourceLocale,
+    locales,
+    directory,
+    include,
+    translateMessages: ({ to, messages, onBatch }) =>
+      translateMessages({
+        model,
+        from: sourceLocale,
+        to,
+        messages,
+        ...(instructions ? { instructions } : {}),
+        ...(onBatch ? { onBatch } : {}),
+      }),
+  };
+}
