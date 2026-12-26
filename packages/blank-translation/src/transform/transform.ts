@@ -23,6 +23,9 @@ export type Transformed = {
   readonly warnings: readonly string[];
 };
 
+/** The translations of one message, by language. */
+export type Targets = Readonly<Record<string, string>>;
+
 const RUNTIME = /^blank-translation\/(react|server)$/;
 
 /** Quick test, so that files without translations are never parsed. */
@@ -43,9 +46,16 @@ type Imports = {
  * Turns every `<T>` and `t('...')` into a message with a key. The bundler plugins and the command both
  * use this function, so they always agree on the keys.
  *
+ * With `targetsOf`, the code gets the translations themselves instead of the key. The bundler then puts
+ * each one only into the pages and scripts that show it.
+ *
  * @throws {BlankTranslationError} `untranslatable`, with the file and line.
  */
-export function transform(code: string, file: string): Transformed | null {
+export function transform(
+  code: string,
+  file: string,
+  targetsOf?: (id: string) => Targets,
+): Transformed | null {
   if (!mayHaveMessages(code)) return null;
   const jsx = !/\.[cm]?ts$/.test(file);
   const program = parseFile(code, file, jsx);
@@ -71,7 +81,7 @@ export function transform(code: string, file: string): Transformed | null {
         line: node.loc?.start.line ?? 0,
       });
     }
-    return id;
+    return JSON.stringify(targetsOf ? targetsOf(id) : id);
   };
 
   visit(program, new Set(), false);
@@ -188,7 +198,7 @@ export function transform(code: string, file: string): Transformed | null {
     const id = add(node, source, []);
     const end = (node.end ?? 0) - 1;
     const comma = /,\s*$/.test(code.slice((values ?? text)?.end ?? end, end)) ? ' ' : ', ';
-    out.appendLeft(end, `${comma}${values ? '' : 'undefined, '}${JSON.stringify(id)}`);
+    out.appendLeft(end, `${comma}${values ? '' : 'undefined, '}${id}`);
   }
 
   function rewriteElement(node: t.JSXElement): void {
@@ -323,7 +333,7 @@ export function transform(code: string, file: string): Transformed | null {
     const values = [...variables].map(([name, value]) => `${JSON.stringify(name)}: ${value}`);
     const props = [
       ...(key ? [rewritten(key)] : []),
-      `id=${JSON.stringify(id)}`,
+      `id={${id}}`,
       `source={${JSON.stringify(source)}}`,
       ...(values.length ? [`values={{ ${values.join(', ')} }}`] : []),
       ...(elements.length ? [`elements={[${elements.join(', ')}]}`] : []),

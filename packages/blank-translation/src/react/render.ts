@@ -1,12 +1,19 @@
 import { cloneElement, createElement, Fragment, type ReactElement, type ReactNode } from 'react';
 import { BlankTranslationError } from '../errors.ts';
-import { findMessage, formatCount, formatText, pickCase, type Values } from '../format.ts';
+import {
+  findMessage,
+  formatCount,
+  formatText,
+  type MessageId,
+  pickCase,
+  type Values,
+} from '../format.ts';
 import type { Translations } from '../locales.ts';
 import type { MessageNode } from '../message.ts';
 
 /** What the bundler plugin writes in place of the children of `<T>`. */
 export type CompiledProps = {
-  readonly id: string;
+  readonly id: MessageId;
   readonly source: string;
   readonly values?: Values;
   readonly elements?: readonly ReactElement[];
@@ -73,8 +80,8 @@ export function renderMessage(props: object, translations: Translations): ReactN
 const warned = new Set<string>();
 
 export const createTranslate = (translations: Translations): Translate => {
-  // The plugin adds the key as a third argument.
-  return (source: string, values: Values = {}, id?: string) => {
+  // The plugin adds the third argument.
+  return (source: string, values: Values = {}, id?: MessageId) => {
     if (id === undefined && !warned.has(source)) {
       warned.add(source);
       const { console } = globalThis as { console?: { warn(message: string): void } };

@@ -1,4 +1,9 @@
 {
+  "12d07bd3b34c5696": {
+    "source": "Settings",
+    "target": "設定",
+    "state": "accepted"
+  },
   "141a4c9fd531bd17": {
     "source": "New here? Read <x0>the guide</x0> before you <x1>invite your team</x1>.",
     "target": "初めてですか？ 先に<x0>ガイド</x0>を読んで、<x1>チームを招待</x1>してみてね。",
@@ -14,6 +19,11 @@
     "target": "{role, select, admin {メッセージを削除できます。} other {管理者にメッセージの削除を頼んでね。}}",
     "state": "accepted"
   },
+  "6d58c53a55799eb5": {
+    "source": "Turn on email notifications",
+    "target": "メール通知をオンにする",
+    "state": "accepted"
+  },
   "708dbf13f6acc77e": {
     "source": "Team inbox",
     "target": "チームの受信箱",
@@ -22,6 +32,11 @@
   "79db00b6d6403458": {
     "source": "Receive",
     "target": "受信する",
+    "state": "accepted"
+  },
+  "805c75a7ec87d854": {
+    "source": "Turn off email notifications",
+    "target": "メール通知をオフにする",
     "state": "accepted"
   },
   "b48e3e7900ece2e2": {

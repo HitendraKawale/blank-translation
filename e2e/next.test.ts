@@ -25,6 +25,33 @@ test('works after hydration and after changing the language', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
 
+test('sends each page only its own translations', async ({ page, request }) => {
+  const inbox = await (await request.get('/pl')).text();
+  const settings = await (await request.get('/pl/settings')).text();
+  expect(inbox).toContain('Odbierz');
+  expect(inbox).not.toContain('Włącz powiadomienia');
+  expect(settings).toContain('Włącz powiadomienia');
+  // It shows after a click, so it is in the script and must not be in the page.
+  expect(settings).not.toContain('Wyłącz powiadomienia');
+  expect(settings).not.toContain('Odbierz');
+
+  await page.goto('/pl');
+  await page.getByRole('link', { name: 'Ustawienia' }).click();
+  await expect(page.locator('h1')).toHaveText('Ustawienia');
+  await page.getByRole('button').first().click();
+  await expect(page.getByRole('button', { name: 'Wyłącz powiadomienia e-mail' })).toBeVisible();
+});
+
+test('shows an edited translation at once', async ({ page }, { project }) => {
+  test.skip(project.name !== 'next-dev', 'development only');
+  await page.goto('/pl');
+  await expect(page.locator('h1')).toHaveText('Dzień dobry, Ada');
+  await whileEdited('../examples/next/locales/pl.json', '"Odbierz"', '"Pobierz"', async () => {
+    await expect(page.getByRole('button', { name: 'Pobierz' })).toBeVisible({ timeout: 15_000 });
+  });
+  await expect(page.getByRole('button', { name: 'Odbierz' })).toBeVisible({ timeout: 15_000 });
+});
+
 test('shows edited source text at once', async ({ page }, { project }) => {
   test.skip(project.name !== 'next-dev', 'development only');
   await page.goto('/pl');

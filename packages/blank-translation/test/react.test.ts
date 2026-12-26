@@ -121,3 +121,10 @@ test('explains a missing plugin', () => {
     expect.objectContaining({ code: 'missing-plugin' }),
   );
 });
+
+test('without a provider shows the source text, also when it is not English', () => {
+  const props = { id: { en: 'Something broke' }, source: 'Etwas ist kaputt' };
+  expect(renderToStaticMarkup(createElement(runtime.T, props as object as runtime.TProps))).toBe(
+    'Etwas ist kaputt',
+  );
+});
