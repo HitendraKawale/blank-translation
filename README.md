@@ -13,10 +13,7 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-000000?style=flat-square&labelColor=000000"></a>
 </p>
 
-Blank Translation is an open source TypeScript library that translates your React app with a model you choose. You wrap text in `<T>` and run one command. The translations are files in your repository, so there is no account to create and no translation service to depend on.
-
-> [!NOTE]
-> This is early. React, Next.js and Vite work today. The API may still change, so pin the version you use.
+**Translate your React app with your own model.** Wrap text in `<T>` and run one command. The translations are files in your repository, so there is no account to create and no translation service to depend on.
 
 ```tsx
 import { Plural, T } from 'blank-translation/react';
@@ -31,6 +28,15 @@ import { Plural, T } from 'blank-translation/react';
 ```
 
 In Polish the link moves to the front of the sentence and the word changes with the number. It stays the same link, with the same click behaviour. You do not wrap variables or number your tags. The bundler plugin reads them from your code.
+
+- **Works in server and client components**, with Next.js (Turbopack and webpack) and Vite.
+- **Any model.** Use the [AI SDK](https://ai-sdk.dev) or [your own function](#use-any-model).
+- **Every answer is checked** for lost links, variables and plural forms [before it is saved](#what-happens-to-a-translation).
+- **Small pages.** In Next.js, a page contains [only its own messages](#page-size-in-nextjs).
+- **No request at run time.** The translations are part of your build, so showing a page calls no model and no database.
+
+> [!NOTE]
+> This is early. The API may still change, so pin the version you use.
 
 ## Quick start
 
@@ -56,6 +62,16 @@ export const bt = blankTranslation({
 
 ```sh
 npx blank-translation translate
+```
+
+Each language is one file that people can read and edit. This is an entry from `locales/pl.json`:
+
+```json
+"1bc9fb073d298bc4": {
+  "source": "Good morning, <x0>{name}</x0>",
+  "target": "Dzień dobry, <x0>{name}</x0>",
+  "state": "accepted"
+}
 ```
 
 **3. Connect your framework.**
@@ -92,10 +108,6 @@ import { TranslationProvider } from 'blank-translation/server';
 ```
 
 `<T>` now works in server and client components. See the [complete example](examples/next).
-
-Each page and script contains only the messages it shows. Text elsewhere in the app does not make a page larger, which matters on hosts that charge for every cached page they write. A client component carries its text in all your languages, about 0.03 KB compressed per message and language.
-
-Keep the language in the URL if you can. When `translation.request.ts` reads a cookie or a header, Next.js renders the page again for every visit.
 
 If your translations are not in `locales`, pass the folder: `withBlankTranslation({}, { directory: 'translations' })`.
 
@@ -166,6 +178,21 @@ A model can write a fluent sentence and still drop your link, rename a variable 
 The checks cover structure. They cannot tell you whether the meaning is right.
 
 In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.
+
+## Page size in Next.js
+
+You keep one file per language, and the build puts each message only into the pages and scripts that show it. Text elsewhere in the app does not make a page larger. That matters on hosts that charge for every cached page they write.
+
+Measured on a generated app with 100 pages and 2,000 messages, compared with version 0.2.0, which sent the whole language with every page:
+
+|                              | 0.2.0    | Now     |
+| ---------------------------- | -------- | ------- |
+| Written per cached page      | 537.6 KB | 18.3 KB |
+| HTML per visitor, compressed | 73.7 KB  | 2.6 KB  |
+
+A client component carries its text in all your languages, about 0.03 KB compressed per message and language. Text in server components adds nothing to your scripts.
+
+Keep the language in the URL if you can. When `translation.request.ts` reads a cookie or a header, Next.js renders the page again for every visit.
 
 ## Use any model
 

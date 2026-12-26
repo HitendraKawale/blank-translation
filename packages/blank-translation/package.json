@@ -1,5 +1,6 @@
 {
   "name": "blank-translation",
+
   "version": "0.3.0",
   "description": "Translate your app with your own model and your own database.",
   "keywords": [
