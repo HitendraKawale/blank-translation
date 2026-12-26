@@ -2,7 +2,7 @@
   "name": "blank-translation",
 
   "version": "0.3.0",
-  "description": "Translate your app with your own model and your own database.",
+  "description": "Translate your React app with your own model. The translations are checked files in your repository, with no service to depend on.",
   "keywords": [
     "i18n",
     "translation",

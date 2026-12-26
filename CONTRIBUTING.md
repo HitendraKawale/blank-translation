@@ -13,7 +13,6 @@ pnpm changeset  # describe a change that users will notice
 
 - **One package.** Each framework or database gets its own entry point, such as `blank-translation/react`. An app loads only what it imports.
 - **Nothing extra in the app.** Code that runs in an app has no dependencies. Only the bundler plugins and the command use a parser. Frameworks, databases and model SDKs are optional peer dependencies.
-- **Effect runs the command, and only the command.** `src/cli` is written with [Effect](https://effect.website): commands are `Effect.fn` programs over the services in `src/cli/services.ts`, with typed errors in `src/cli/errors.ts` and exit codes from `Runtime.errorExitCode`. Effect is a pinned devDependency that tsdown compiles into `dist/cli.js`. No entry that an app imports may contain it, and `test/boundary.test.ts` fails if one does. The translation loop in `src/translate.ts` stays plain, because it also runs in apps and Workers. No Effect type appears in the public API.
 - **No Node-only code in the app.** It has to run in serverless functions, edge runtimes and browsers. `tsconfig.runtime.json` makes a Node global a type error there.
 - **ES modules only.**
 - **Model output is untrusted input.** Bad output returns a result. It never throws, and it never runs without a limit.

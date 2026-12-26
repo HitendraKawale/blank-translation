@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto';
-import { open, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { open, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadLocaleFile } from '../locale-files.ts';
 import type { LocaleEntry } from '../locales.ts';
@@ -31,6 +32,19 @@ export class LocaleStore {
     return this.#change((entries) => ({ ...added, ...entries }));
   }
 
+  /** Marks entries as approved, so that the app shows them. */
+  accept(ids: readonly string[]): Promise<void> {
+    const accepted = new Set(ids);
+    return this.#change((entries) =>
+      Object.fromEntries(
+        Object.entries(entries).map(([id, entry]) => [
+          id,
+          accepted.has(id) ? { ...entry, state: 'accepted' as const } : entry,
+        ]),
+      ),
+    );
+  }
+
   remove(ids: readonly string[]): Promise<void> {
     const removed = new Set(ids);
     return this.#change((entries) =>
@@ -52,12 +66,22 @@ export class LocaleStore {
   }
 }
 
-/** Runs one `translate` at a time, because two would pay for the same text. */
+/**
+ * Where the lock of a locale folder lives. It is outside the folder, so that a killed run cannot leave a file
+ * that gets committed. The real path makes two names for one folder share the lock.
+ */
+export async function lockPath(directory: string): Promise<string> {
+  const real = await realpath(directory).catch(() => directory);
+  const hash = createHash('sha256').update(real).digest('hex').slice(0, 16);
+  return join(tmpdir(), `blank-translation-${hash}.lock`);
+}
+
+/** Runs one command that changes locale files at a time. Two `translate` runs would pay for the same text. */
 export async function withLock<Result>(
   directory: string,
   run: () => Promise<Result>,
 ): Promise<Result> {
-  const path = join(directory, '.translate.lock');
+  const path = await lockPath(directory);
   await takeLock(path);
   try {
     return await run();
@@ -76,7 +100,7 @@ async function takeLock(path: string): Promise<void> {
     const owner = Number(await readFile(path, 'utf8').catch(() => ''));
     if (isRunning(owner)) {
       throw new Error(
-        `Another translate is running (process ${owner}). If it is not, delete ${path}.`,
+        `Another blank-translation command is changing these locale files (process ${owner}). If none is running, delete ${path}.`,
       );
     }
     // Left behind by a run that was killed.
