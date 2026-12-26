@@ -35,27 +35,29 @@ test.each(['{', '{n', '<x0>open', 'close</x0>', '{n, plural, one {#}}', "'{open 
 
 // Prints a message independently of the parser, so that the two can be compared.
 // A run of special characters shares one pair of quotes, because '{''}' would read as {'}.
-const quote = (text: string) =>
-  text.replace(/'+|[{}<>#][{}<>#']*/g, (run) => {
+// `#` is only special inside a plural, so it must stay unquoted everywhere else.
+const quote = (text: string, inPlural: boolean) =>
+  text.replace(inPlural ? /'+|[{}<>#][{}<>#']*/g : /'+|[{}<>][{}<>']*/g, (run) => {
     const doubled = run.replaceAll("'", "''");
     return run.startsWith("'") ? doubled : `'${doubled}'`;
   });
 
-const print = (nodes: readonly MessageNode[]): string => nodes.map(printNode).join('');
+const print = (nodes: readonly MessageNode[], inPlural = false): string =>
+  nodes.map((node) => printNode(node, inPlural)).join('');
 
-function printNode(node: MessageNode): string {
+function printNode(node: MessageNode, inPlural: boolean): string {
   switch (node.type) {
     case 'text':
-      return quote(node.value);
+      return quote(node.value, inPlural);
     case 'variable':
       return `{${node.name}}`;
     case 'count':
       return '#';
     case 'tag':
-      return `<x${node.id}>${print(node.children)}</x${node.id}>`;
+      return `<x${node.id}>${print(node.children, inPlural)}</x${node.id}>`;
     case 'choice': {
       const cases = Object.entries(node.cases).map(
-        ([key, content]) => `${key} {${print(content)}}`,
+        ([key, content]) => `${key} {${print(content, inPlural || node.kind !== 'select')}}`,
       );
       return `{${node.name}, ${node.kind}, ${cases.join(' ')}}`;
     }
@@ -83,8 +85,7 @@ describe('any input', () => {
   test('a printed message reads back the same', () => {
     fc.assert(
       fc.property(message, (nodes) => {
-        // `#` is quoted everywhere here, but is only special inside a plural, so compare the plural part.
-        expect(parseMessage(print(nodes.slice(1)))).toEqual(nodes.slice(1));
+        expect(parseMessage(print(nodes))).toEqual(nodes);
       }),
     );
   });
