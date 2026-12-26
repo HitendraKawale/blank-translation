@@ -4,6 +4,7 @@
 
 ```sh
 npm install blank-translation ai
+npx blank-translation init --locale pl --locale ja
 ```
 
 ```tsx

@@ -42,7 +42,10 @@ In Polish the link moves to the front of the sentence and the word changes with 
 
 ```sh
 npm install blank-translation ai
+npx blank-translation init --locale pl --locale ja
 ```
+
+`init` does steps 1 and 3 for a Next.js or Vite app. It writes the setup files, adds the plugin to your config and prints what is left, such as the provider in your layout. It never replaces a file that exists, and `--dry-run` shows what it would change. To do the same by hand:
 
 **1. Describe your setup.** Create `translation.ts` next to your `package.json`. Any [AI SDK](https://ai-sdk.dev) model works, and so does [your own function](#use-any-model).
 
@@ -149,7 +152,18 @@ const t = useT();
 
 In async server code, such as `generateMetadata`, use `const t = await getT()` from `blank-translation/server`.
 
-The plugin has to see where `t` comes from. If you pass it to a helper, give the parameter its type: `(t: Translate) => t('Active')`.
+The plugin has to see where `t` comes from. If you pass it to a helper or a component, give it the type `Translate`:
+
+```tsx
+import type { Translate } from 'blank-translation/react';
+
+const label = (t: Translate) => t('Active');
+function Row({ t }: { t: Translate }) {
+  return <button type="button">{t('Delete')}</button>;
+}
+```
+
+`props.t` works too, when the type of `props` is declared in the same file. A `t` that the plugin cannot follow stays in your source language, and the browser console says so.
 
 For text that depends on a value, use `<Select>` inside `<T>`. For a short word with several meanings, tell the model which one you mean:
 
@@ -164,11 +178,11 @@ For text that depends on a value, use `<Select>` inside `<T>`. For a short word 
 
 A model can write a fluent sentence and still drop your link, rename a variable or forget a plural form. Every answer is checked before it is saved, and a rejected one goes back to the model with the reason, twice at most.
 
-| Result     | What happens                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| `accepted` | Saved and shown in your app.                                                                             |
-| `review`   | Saved, but your app shows the source text until you change its `state` to `accepted` in the locale file. |
-| `failed`   | Not saved. The command lists it and exits with an error.                                                 |
+| Result     | What happens                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `accepted` | Saved and shown in your app.                                                                    |
+| `review`   | Saved, but your app shows the source text until you approve it with `blank-translation review`. |
+| `failed`   | Not saved. The command lists it and exits with an error.                                        |
 
 - **Your edits are safe.** The command never changes an entry that already exists.
 - **You pay once.** Only new text is sent to the model.
@@ -177,7 +191,18 @@ A model can write a fluent sentence and still drop your link, rename a variable 
 
 The checks cover structure. They cannot tell you whether the meaning is right.
 
+`npx blank-translation review` lists the texts that wait, each with its key and the reason. Approve one with `--accept <key>`, or delete it with `--reject <key>` so that the next `translate` tries again. The first characters of a key are enough, and `--accept all` approves every text that passes the checks. You can also set `state` to `accepted` in the file yourself.
+
 In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.
+
+### When something goes wrong
+
+- **A wrong API key or model name stops the run once**, with the model's own message, and exits with 2. It does not repeat the error under every text.
+- **A rate limit, a server error or a call that takes longer than 90 seconds is tried again** after a pause, twice at most. A model call that fails after that fails only its batch. The other batches go on, and texts that fail for the same reason are listed under it once.
+- **Ctrl+C stops the model calls that are running** and keeps every batch that is saved. The next run continues where this one stopped.
+- **At most 6 model calls run at once, over all languages.** For a strict rate limit, set `concurrency: 2` in your setup file.
+
+Exit codes: 0 when everything worked, 1 when a text failed, 2 for a problem with the setup or the command, 130 when stopped.
 
 ## Page size in Next.js
 
@@ -201,14 +226,16 @@ A model is a function. It gets a batch of messages and returns the text for each
 ```ts
 import type { Model } from 'blank-translation';
 
-const model: Model = async ({ from, to, messages }) => {
+const model: Model = async ({ from, to, messages, signal }) => {
   const answers: Record<string, string> = {};
   for (const { id, source, context, rejected } of messages) {
-    answers[id] = await myModel({ from, to, source, context, rejected });
+    answers[id] = await myModel({ from, to, source, context, rejected, signal });
   }
   return answers;
 };
 ```
+
+Pass `signal` to your HTTP client. The command aborts it on Ctrl+C and when a call takes too long, so a stopped run does not keep paying for answers. Throw an error with `statusCode: 401` to stop the whole run, or with `statusCode: 429` to have the call tried again.
 
 ## Check a translation yourself
 

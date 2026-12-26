@@ -61,6 +61,7 @@ export function transform(
   const program = parseFile(code, file, jsx);
   const imports = findImports(program);
   if (!imports) return null;
+  const localTypes = findTypes(program);
 
   const out = new MagicString(code);
   const messages: FoundMessage[] = [];
@@ -116,6 +117,13 @@ export function transform(
         return scope.has(node.name);
       case 'CallExpression':
         return node.callee.type === 'Identifier' && !!imports?.getters.has(node.callee.name);
+      case 'MemberExpression':
+        return (
+          !node.computed &&
+          node.object.type === 'Identifier' &&
+          node.property.type === 'Identifier' &&
+          scope.has(`${node.object.name}.${node.property.name}`)
+        );
       case 'AwaitExpression':
         return isTranslator(node.argument, scope);
       case 'TSAsExpression':
@@ -127,21 +135,86 @@ export function transform(
     }
   }
 
+  /**
+   * A helper such as `function label(t: Translate)`, a component such as `function Row({ t }: { t: Translate })`,
+   * or `props.t` when `props` has a type from this file. `props.t` is kept in the scope under that name.
+   */
   function withParameters(
     params: readonly t.Node[],
     outer: ReadonlySet<string>,
   ): ReadonlySet<string> {
     const scope = new Set(outer);
     for (const param of params) {
-      for (const name of namesIn(param)) scope.delete(name);
-      // A helper such as `function label(t: Translate)`.
-      const annotation = param.type === 'Identifier' ? param.typeAnnotation : null;
-      const type = annotation?.type === 'TSTypeAnnotation' ? annotation.typeAnnotation : null;
-      if (param.type !== 'Identifier' || type?.type !== 'TSTypeReference') continue;
-      if (type.typeName.type === 'Identifier' && imports?.Translate.has(type.typeName.name))
-        scope.add(param.name);
+      for (const name of namesIn(param)) forget(scope, name);
+      const pattern = param.type === 'AssignmentPattern' ? param.left : param;
+      const type = annotationOf(pattern);
+      if (pattern.type === 'Identifier') {
+        if (isTranslateType(type)) scope.add(pattern.name);
+        else for (const key of translateKeys(type)) scope.add(`${pattern.name}.${key}`);
+      } else if (pattern.type === 'ObjectPattern') {
+        const keys = translateKeys(type);
+        for (const property of pattern.properties) {
+          if (property.type !== 'ObjectProperty' || property.computed) continue;
+          const value =
+            property.value.type === 'AssignmentPattern' ? property.value.left : property.value;
+          const key = keyName(property.key);
+          if (key !== null && keys.has(key) && value.type === 'Identifier') scope.add(value.name);
+        }
+      }
     }
     return scope;
+  }
+
+  function isTranslateType(type: t.Node | null | undefined): boolean {
+    return (
+      type?.type === 'TSTypeReference' &&
+      type.typeName.type === 'Identifier' &&
+      !!imports?.Translate.has(type.typeName.name)
+    );
+  }
+
+  /** The properties of a type that are a `Translate`. Follows types and interfaces declared in this file. */
+  function translateKeys(type: t.Node | null | undefined, seen = new Set<string>()): Set<string> {
+    const keys = new Set<string>();
+    const members = (list: readonly t.Node[]) => {
+      for (const member of list) {
+        if (member.type !== 'TSPropertySignature' || member.computed) continue;
+        const key = keyName(member.key);
+        if (key !== null && isTranslateType(member.typeAnnotation?.typeAnnotation)) keys.add(key);
+      }
+    };
+    const follow = (name: string) => {
+      const declaration = localTypes.get(name);
+      if (!declaration || seen.has(name)) return;
+      seen.add(name);
+      if (declaration.type === 'TSTypeAliasDeclaration') {
+        for (const key of translateKeys(declaration.typeAnnotation, seen)) keys.add(key);
+        return;
+      }
+      members(declaration.body.body);
+      for (const parent of declaration.extends ?? []) {
+        if (parent.expression.type === 'Identifier') follow(parent.expression.name);
+      }
+    };
+    switch (type?.type) {
+      case 'TSTypeLiteral':
+        members(type.members);
+        break;
+      case 'TSIntersectionType':
+        for (const part of type.types) for (const key of translateKeys(part, seen)) keys.add(key);
+        break;
+      case 'TSTypeReference': {
+        if (type.typeName.type !== 'Identifier') break;
+        const { name } = type.typeName;
+        // Readonly<{ t: Translate }>
+        const [inner] = type.typeArguments?.params ?? [];
+        if (name === 'Readonly' && inner)
+          for (const key of translateKeys(inner, seen)) keys.add(key);
+        else follow(name);
+        break;
+      }
+    }
+    return keys;
   }
 
   function withStatements(
@@ -163,7 +236,7 @@ export function transform(
       const translates = isTranslator(value, scope);
       for (const name of namesIn(target)) {
         if (translates) scope.add(name);
-        else scope.delete(name);
+        else forget(scope, name);
       }
     };
     for (const statement of body) {
@@ -423,6 +496,34 @@ function findImports(program: t.Program): Imports | null {
     }
   }
   return found ? imports : null;
+}
+
+type TypeDeclaration = t.TSTypeAliasDeclaration | t.TSInterfaceDeclaration;
+
+/** Types and interfaces at the top of the file, by name, so that `{ t }: RowProps` can be followed. */
+function findTypes(program: t.Program): Map<string, TypeDeclaration> {
+  const types = new Map<string, TypeDeclaration>();
+  for (const statement of program.body) {
+    const inner =
+      statement.type === 'ExportNamedDeclaration' ? statement.declaration : (statement as t.Node);
+    if (inner?.type === 'TSTypeAliasDeclaration' || inner?.type === 'TSInterfaceDeclaration')
+      types.set(inner.id.name, inner);
+  }
+  return types;
+}
+
+const annotationOf = (node: t.Node): t.Node | null => {
+  const annotation = 'typeAnnotation' in node ? node.typeAnnotation : null;
+  return annotation && annotation.type === 'TSTypeAnnotation' ? annotation.typeAnnotation : null;
+};
+
+const keyName = (key: t.Node): string | null =>
+  key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
+
+/** Removes a name, and `name.t` with it, when a new value hides it. */
+function forget(scope: Set<string>, name: string): void {
+  scope.delete(name);
+  for (const entry of scope) if (entry.startsWith(`${name}.`)) scope.delete(entry);
 }
 
 const isNamed = (node: t.JSXElement, names: ReadonlySet<string> | undefined): boolean =>
