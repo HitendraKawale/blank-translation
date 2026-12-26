@@ -106,6 +106,12 @@ export function transform(
     }
     if (node.type === 'BlockStatement' || node.type === 'Program')
       scope = withStatements(node.body, scope);
+    // All cases of a switch share one scope: `case 1: const t = useT();` declares t for them all.
+    if (node.type === 'SwitchStatement')
+      scope = withStatements(
+        node.cases.flatMap((each) => each.consequent),
+        scope,
+      );
     // A loop or catch variable hides a translator of the same name, also `props` in `props.t`.
     const hidden =
       node.type === 'ForOfStatement' || node.type === 'ForInStatement'
@@ -288,6 +294,9 @@ export function transform(
       const inner = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
       if (inner?.type === 'VariableDeclaration') {
         for (const { id, init } of inner.declarations) assign(id, init);
+      } else if (inner?.type === 'FunctionDeclaration' && inner.id) {
+        // function t(x) { return x; } is not a translator, also when an outer t is one.
+        forget(scope, inner.id.name);
       } else if (
         inner?.type === 'ExpressionStatement' &&
         inner.expression.type === 'AssignmentExpression'
@@ -764,10 +773,19 @@ function trim(nodes: readonly MessageNode[]) {
   };
 }
 
-/** `#` in the text of a plural stands for the number. */
+/**
+ * `#` in the text of a plural stands for the number, also inside a `<Select>` in it. A `#` inside
+ * a nested `<Plural>` stands for that plural's number, so it is left alone.
+ */
 function nameCounts(nodes: readonly MessageNode[], name: string): MessageNode[] {
   return nodes.flatMap((node): MessageNode[] => {
     if (node.type === 'tag') return [{ ...node, children: nameCounts(node.children, name) }];
+    if (node.type === 'choice' && node.kind === 'select') {
+      const cases: Record<string, MessageNode[]> = Object.create(null);
+      for (const [key, content] of Object.entries(node.cases))
+        cases[key] = nameCounts(content, name);
+      return [{ ...node, cases }];
+    }
     if (node.type !== 'text') return [node];
     return node.value
       .split('#')
