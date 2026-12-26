@@ -33,11 +33,13 @@ const schema = jsonSchema<Answer>({
 
 /** Uses any AI SDK model: `aiSdk('anthropic/claude-haiku-5-5')`, or a model from a provider package. */
 export function aiSdk(model: LanguageModel): Model {
-  return async ({ from, to, messages, instructions }) => {
+  return async ({ from, to, messages, instructions, signal }) => {
     const names = shortNames(messages);
     const { output } = await generateText({
       model,
       output: Output.object({ schema }),
+      // Stops the request when the command is interrupted or gives up on it.
+      ...(signal ? { abortSignal: signal } : {}),
       instructions: instructions ? `${RULES}\n\nStyle rules for this app:\n${instructions}` : RULES,
       prompt: JSON.stringify({
         from: describe(from),

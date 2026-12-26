@@ -19,6 +19,8 @@ export type ModelRequest = {
   readonly messages: readonly ModelMessage[];
   /** Your own style rules, from the setup file. */
   readonly instructions?: string;
+  /** Aborted when the command stops or gives up on this call. Pass it to your HTTP client. */
+  readonly signal?: AbortSignal;
 };
 
 /** Translates a batch and returns the text for each `id`. Leave out an id that could not be translated. */

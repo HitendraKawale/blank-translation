@@ -1,131 +1,162 @@
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Deferred, Effect, type Layer } from 'effect';
 import { checkTranslation } from '../check/check.ts';
 import type { BlankTranslation } from '../config.ts';
-import { loadLocaleFile } from '../locale-files.ts';
 import type { LocaleEntry } from '../locales.ts';
 import type { FoundMessage } from '../transform/transform.ts';
-import type { TranslateResult } from '../translate.ts';
-import { type Scan, scan } from './scan.ts';
-import { LocaleStore, withLock, writeIfChanged } from './store.ts';
+import { type Model, type TranslateResult, translateMessages } from '../translate.ts';
+import { fromThrown, isCliError, SetupProblem } from './errors.ts';
+import { type ModelClientOptions, makeModelClient } from './model-client.ts';
+import type { Scan } from './scan.ts';
+import { diskLayer, LocaleFiles, Lock, Output, SourceScanner } from './services.ts';
 
 const PARALLEL_LOCALES = 4;
+const DEFAULT_CLIENT: ModelClientOptions = { permits: 6, timeout: '90 seconds', retries: 2 };
 
 export type Log = (line: string) => void;
 type Setup = BlankTranslation<string>;
-export type CommandOptions = {
+
+/** What a command works on. */
+export type CommandInput = {
   readonly root: string;
   readonly config: Setup;
-  readonly log: Log;
   /** Only these languages. */
   readonly locales?: readonly string[];
   /** Also delete translations whose source text is no longer in the code. */
   readonly prune?: boolean;
   /** Report what would change, and change nothing. */
   readonly dryRun?: boolean;
+  /** Retries, timeout and parallel calls for the model. Tests make them fast. */
+  readonly client?: Partial<ModelClientOptions>;
 };
+
+/** For the Promise functions below: the same input, and a function that receives each line. */
+export type CommandOptions = CommandInput & { readonly log: Log };
 
 export const REVIEW_HINT = 'Approve or reject the texts to review: npx blank-translation review';
 
-/** Translates what is new. Returns false when a text could not be translated. */
-export async function translateCommand(options: CommandOptions): Promise<boolean> {
-  const { root, config, log } = options;
+// ---- translate ----
+
+/**
+ * Translates what is new and saves each batch as it finishes. Succeeds with false when a text could not be
+ * translated. Fails once, with no text listed, when the model cannot work at all, such as with a wrong key.
+ */
+export const translate = Effect.fn('translate')(function* (input: CommandInput) {
+  const { root, config } = input;
+  const out = yield* Output;
   // Checked first, so that a wrong --locale changes nothing.
-  const waiting = targetLocales(options);
-  const { messages, warnings } = await scan(root, config.include);
-  for (const warning of warnings) log(`warning  ${warning}`);
-  if (options.dryRun) return planTranslation(waiting, messages, options);
+  const waiting = yield* targetLocales(input);
+  const { messages, warnings } = yield* (yield* SourceScanner).scan(root, config.include);
+  if (warnings.length) yield* out.line(warnings.map((w) => `warning  ${w}`).join('\n'));
+  if (input.dryRun) return yield* planTranslation(waiting, messages, input);
+
+  const files = yield* LocaleFiles;
   const directory = join(root, config.directory);
-  await mkdir(directory, { recursive: true });
-
-  return withLock(directory, async () => {
-    await prepareLocales(root, config);
-
-    // A few languages at a time. Each one collects its lines, so that the output stays readable.
-    let complete = true;
-    let review = false;
-    const worker = async () => {
-      for (let locale = waiting.shift(); locale; locale = waiting.shift()) {
-        const lines: string[] = [];
-        const done = await translateLocale(locale, messages, options, (line) => lines.push(line));
-        complete &&= done.complete;
-        review ||= done.review;
-        for (const line of lines) log(line);
-      }
-    };
-    await Promise.all(Array.from({ length: PARALLEL_LOCALES }, worker));
-    if (review) log(REVIEW_HINT);
-    return complete;
-  });
-}
+  yield* files.makeDirectory(directory);
+  return yield* Effect.scoped(
+    Effect.gen(function* () {
+      yield* (yield* Lock).hold(directory);
+      yield* prepareLocales(root, config);
+      const client = yield* makeModelClient(config.model, {
+        ...DEFAULT_CLIENT,
+        ...(config.concurrency ? { permits: config.concurrency } : {}),
+        ...input.client,
+      });
+      const done = yield* Effect.forEach(
+        waiting,
+        (locale) => translateLocale(locale, messages, input, client),
+        { concurrency: PARALLEL_LOCALES },
+      );
+      // One sentence for the whole run, instead of the same error under every text.
+      if (yield* Deferred.isDone(client.fatal)) return yield* Deferred.await(client.fatal);
+      if (done.some((d) => d.review)) yield* out.line(REVIEW_HINT);
+      return done.every((d) => d.complete);
+    }),
+  );
+});
 
 /** `translate --dry-run`: what is new and what is unused, without a model call or a write. */
-async function planTranslation(
+const planTranslation = Effect.fn('planTranslation')(function* (
   locales: readonly string[],
   messages: Scan['messages'],
-  options: CommandOptions,
-): Promise<boolean> {
-  const { log, prune } = options;
+  input: CommandInput,
+) {
+  const out = yield* Output;
+  const files = yield* LocaleFiles;
   for (const locale of locales) {
-    const entries = await storeFor(options, locale).read();
+    const entries = yield* files.read(localePath(input, locale));
     const missing = [...messages.values()].filter((message) => !Object.hasOwn(entries, message.id));
     const unused = Object.keys(entries).filter((id) => !messages.has(id));
     const parts = [
       missing.length ? `${missing.length} to translate` : 'nothing new',
-      ...(unused.length ? [`${unused.length} unused${prune ? ' to delete' : ''}`] : []),
+      ...(unused.length ? [`${unused.length} unused${input.prune ? ' to delete' : ''}`] : []),
     ];
-    log(`${locale.padEnd(7)}  ${parts.join(', ')}`);
-    for (const message of missing) log(`  new      ${message.places[0]}  ${message.source}`);
-    if (prune) for (const id of unused) log(`  delete   "${id}"  ${entries[id]?.source}`);
+    yield* out.line(
+      [
+        `${locale.padEnd(7)}  ${parts.join(', ')}`,
+        ...missing.map((message) => `  new      ${message.places[0]}  ${message.source}`),
+        ...(input.prune ? unused.map((id) => `  delete   "${id}"  ${entries[id]?.source}`) : []),
+      ].join('\n'),
+    );
   }
-  log('Dry run: no model was called and no file was changed.');
+  yield* out.line('Dry run: no model was called and no file was changed.');
   return true;
-}
+});
 
-/** The locale file of every language, and the generated index that imports them. */
-export async function prepareLocales(root: string, config: Setup): Promise<void> {
-  const directory = join(root, config.directory);
-  await mkdir(directory, { recursive: true });
-  // The index imports the file of every language, so each one must exist, also with --locale.
-  for (const locale of targetLocales({ config })) await storeFor({ root, config }, locale).add({});
-  await writeIndex(directory, config);
-}
+type ModelClient = Effect.Success<ReturnType<typeof makeModelClient>>;
 
-export const storeFor = (
-  { root, config }: Pick<CommandOptions, 'root' | 'config'>,
-  locale: string,
-): LocaleStore => new LocaleStore(join(root, config.directory, `${locale}.json`));
-
-async function translateLocale(
+const translateLocale = Effect.fn('translateLocale')(function* (
   locale: string,
   messages: Scan['messages'],
-  options: CommandOptions,
-  log: Log,
-): Promise<{ complete: boolean; review: boolean }> {
-  const { config, prune } = options;
-  const store = storeFor(options, locale);
-  let complete = true;
-  const entries = await store.read();
+  input: CommandInput,
+  client: ModelClient,
+) {
+  const { config, prune } = input;
+  const files = yield* LocaleFiles;
+  const out = yield* Output;
+  const path = localePath(input, locale);
+  const entries = yield* files.read(path);
   const missing = [...messages.values()].filter((message) => !Object.hasOwn(entries, message.id));
   const unused = Object.keys(entries).filter((id) => !messages.has(id));
-  if (prune) await store.remove(unused);
+  if (prune && unused.length) yield* files.remove(path, unused);
 
-  const results = await config.translateMessages({
-    to: locale,
-    messages: missing.map((m) => ({ id: m.id, source: m.source, context: describe(m) })),
-    // Saved after each batch, so an interrupted run does not pay twice.
-    onBatch(batch) {
-      const added: Record<string, LocaleEntry> = {};
-      for (const result of batch) {
-        const source = messages.get(result.id)?.source;
-        if (result.status === 'failed' || source === undefined) continue;
-        added[result.id] = { source, target: result.target, state: result.status };
-      }
-      return store.add(added);
-    },
+  // The loop in translate.ts is plain code, so it saves each batch through a plain function.
+  const run = Effect.runPromiseWith(yield* Effect.context<LocaleFiles | Output>());
+  let finished = 0;
+  const results: TranslateResult[] = yield* Effect.tryPromise({
+    try: (signal) =>
+      translateMessages({
+        model: client.asModel(signal),
+        from: config.sourceLocale,
+        to: locale,
+        ...(config.instructions ? { instructions: config.instructions } : {}),
+        messages: missing.map((m) => ({ id: m.id, source: m.source, context: describe(m) })),
+        // Saved after each batch, so an interrupted run does not pay twice.
+        onBatch: (batch) => {
+          const added: Record<string, LocaleEntry> = {};
+          for (const result of batch) {
+            const source = messages.get(result.id)?.source;
+            if (result.status === 'failed' || source === undefined) continue;
+            added[result.id] = { source, target: result.target, state: result.status };
+          }
+          finished += batch.length;
+          return run(
+            Effect.andThen(
+              files.add(path, added),
+              out.progress(`${locale}  ${finished}/${missing.length}`),
+            ),
+          );
+        },
+      }),
+    catch: (error) => (isCliError(error) ? error : fromThrown(error)),
   });
+
+  const failed = results.some((r) => r.status === 'failed');
   const count = (status: TranslateResult['status']) =>
     results.filter((r) => r.status === status).length;
+  // A fatal model error is reported once by translate, not under every text.
+  if (Deferred.isDoneUnsafe(client.fatal)) return { complete: false, review: false };
+
   const parts = [
     missing.length === 0 ? 'nothing new' : `${count('accepted')} translated`,
     ...(count('review') ? [`${count('review')} to review`] : []),
@@ -134,34 +165,53 @@ async function translateLocale(
       ? [`${unused.length} unused${prune ? ' and deleted' : ', delete with --prune'}`]
       : []),
   ];
-  log(`${locale.padEnd(7)}  ${parts.join(', ')}`);
+  const lines = [`${locale.padEnd(7)}  ${parts.join(', ')}`];
+  // A reason that is the same for many texts, such as a server error, is printed once.
+  const failures = new Map<string, string[]>();
   for (const result of results) {
     const message = messages.get(result.id);
     if (result.status === 'accepted' || !message) continue;
-    if (result.status === 'failed') complete = false;
-    log(`  ${result.status.padEnd(7)}${message.places[0]}  ${message.source}`);
-    if (result.status === 'failed') log(`         ${result.reason}`);
-    for (const issue of result.issues) log(`         ${issue.code}: ${issue.detail}`);
+    const place = `${message.places[0]}  ${message.source}`;
+    if (result.status === 'failed' && result.issues.length === 0) {
+      failures.set(result.reason, [...(failures.get(result.reason) ?? []), place]);
+      continue;
+    }
+    lines.push(`  ${result.status.padEnd(7)}${place}`);
+    if (result.status === 'failed') lines.push(`         ${result.reason}`);
+    for (const issue of result.issues) lines.push(`         ${issue.code}: ${issue.detail}`);
   }
-  return { complete, review: count('review') > 0 };
-}
+  for (const [reason, places] of failures) {
+    lines.push(
+      `  failed   ${places.length === 1 ? '1 text' : `${places.length} texts`}: ${reason}`,
+    );
+    for (const place of places) lines.push(`           ${place}`);
+  }
+  yield* out.line(lines.join('\n'));
+  return { complete: !failed, review: count('review') > 0 };
+});
+
+// ---- check ----
 
 /** Fails when a language misses a text or a file has a broken translation. Calls no model. */
-export async function checkCommand(options: CommandOptions): Promise<boolean> {
-  const { root, config, log } = options;
-  const { messages, warnings } = await scan(root, config.include);
-  for (const warning of warnings) log(`warning  ${warning}`);
+export const check = Effect.fn('check')(function* (input: CommandInput) {
+  const { root, config } = input;
+  const out = yield* Output;
+  const files = yield* LocaleFiles;
+  const locales = yield* targetLocales(input);
+  const { messages, warnings } = yield* (yield* SourceScanner).scan(root, config.include);
+  if (warnings.length) yield* out.line(warnings.map((w) => `warning  ${w}`).join('\n'));
   let passed = true;
   let review = false;
-  for (const locale of targetLocales(options)) {
-    const entries = await loadLocaleFile(join(root, config.directory, `${locale}.json`));
+  for (const locale of locales) {
+    const entries = yield* files.read(localePath(input, locale));
+    const lines: string[] = [];
     let problems = 0;
     let waiting = 0;
     for (const message of messages.values()) {
       const entry = Object.hasOwn(entries, message.id) ? entries[message.id] : undefined;
       if (!entry) {
         problems++;
-        log(`  missing  ${message.places[0]}  ${message.source}`);
+        lines.push(`  missing  ${message.places[0]}  ${message.source}`);
         continue;
       }
       if (entry.state === 'review') waiting++;
@@ -172,31 +222,53 @@ export async function checkCommand(options: CommandOptions): Promise<boolean> {
       });
       if (verdict !== 'reject') continue;
       problems++;
-      log(`  broken   ${locale}.json "${message.id}"  ${entry.target}`);
-      for (const issue of issues) log(`           ${issue.code}: ${issue.detail}`);
+      lines.push(`  broken   ${locale}.json "${message.id}"  ${entry.target}`);
+      for (const issue of issues) lines.push(`           ${issue.code}: ${issue.detail}`);
     }
     if (problems) passed = false;
     review ||= waiting > 0;
     const toReview = waiting ? `, ${waiting} to review` : '';
-    log(
+    lines.push(
       `${locale.padEnd(7)}  ${problems ? `${problems} problems` : `${messages.size} texts are fine`}${toReview}`,
     );
+    yield* out.line(lines.join('\n'));
   }
-  if (review) log(REVIEW_HINT);
+  if (review) yield* out.line(REVIEW_HINT);
   return passed;
-}
+});
 
+// ---- shared ----
+
+/** The locale file of every language, and the generated index that imports them. */
+export const prepareLocales = Effect.fn('prepareLocales')(function* (root: string, config: Setup) {
+  const files = yield* LocaleFiles;
+  const directory = join(root, config.directory);
+  yield* files.makeDirectory(directory);
+  // The index imports the file of every language, so each one must exist, also with --locale.
+  for (const locale of config.locales) {
+    if (locale !== config.sourceLocale) yield* files.add(join(directory, `${locale}.json`), {});
+  }
+  yield* files.write(join(directory, 'index.ts'), indexSource(config));
+});
+
+export const localePath = (
+  { root, config }: Pick<CommandInput, 'root' | 'config'>,
+  locale: string,
+): string => join(root, config.directory, `${locale}.json`);
+
+/** The languages to work on: every target, or the ones `--locale` names. */
 export function targetLocales({
   config,
   locales,
-}: Pick<CommandOptions, 'config' | 'locales'>): string[] {
+}: Pick<CommandInput, 'config' | 'locales'>): Effect.Effect<string[], SetupProblem> {
   const targets = config.locales.filter((locale) => locale !== config.sourceLocale);
-  if (!locales?.length) return targets;
-  for (const locale of locales) {
-    if (!targets.includes(locale))
-      throw new Error(`"${locale}" is not one of: ${targets.join(', ')}`);
+  const unknown = locales?.find((locale) => !targets.includes(locale));
+  if (unknown !== undefined) {
+    return Effect.fail(
+      new SetupProblem({ message: `"${unknown}" is not one of: ${targets.join(', ')}` }),
+    );
   }
-  return targets.filter((locale) => locales.includes(locale));
+  return Effect.succeed(locales?.length ? targets.filter((l) => locales.includes(l)) : targets);
 }
 
 /** What the model gets to know about a text besides the text. */
@@ -208,20 +280,43 @@ function describe({ context, elements, file }: FoundMessage): string {
   ].join('; ');
 }
 
-async function writeIndex(directory: string, { sourceLocale, locales }: Setup): Promise<void> {
+function indexSource({ sourceLocale, locales }: Setup): string {
   const loaders = locales
     .filter((locale) => locale !== sourceLocale)
     .map(
       (locale) =>
         `  ${/^\w+$/.test(locale) ? locale : `'${locale}'`}: () => import('./${locale}.json'),\n`,
     );
-  await writeIfChanged(
-    join(directory, 'index.ts'),
-    `// Written by \`blank-translation translate\` from your setup file. Commit it, but do not edit it.
+  return `// Written by \`blank-translation translate\` from your setup file. Commit it, but do not edit it.
 import { defineLocales } from 'blank-translation';
 
 export const locales = defineLocales('${sourceLocale}', {
 ${loaders.join('')}});
-`,
-  );
+`;
 }
+
+// ---- Promise functions, for tests and for calling a command from code ----
+
+type Services = Layer.Success<ReturnType<typeof diskLayer>>;
+
+/** Runs a command on the real disk. A failure rejects with an Error that has the message a person sees. */
+export const runWithLog = <A, E extends { readonly message: string }>(
+  program: Effect.Effect<A, E, Services>,
+  log: Log,
+): Promise<A> =>
+  Effect.runPromise(
+    program.pipe(
+      Effect.mapError((error) => Object.assign(new Error(error.message), { cause: error })),
+      Effect.provide(diskLayer(log)),
+    ),
+  );
+
+/** Translates what is new. Resolves to false when a text could not be translated. */
+export const translateCommand = (options: CommandOptions): Promise<boolean> =>
+  runWithLog(translate(options), options.log);
+
+/** Resolves to false when a translation is missing or broken. */
+export const checkCommand = (options: CommandOptions): Promise<boolean> =>
+  runWithLog(check(options), options.log);
+
+export type { Model };

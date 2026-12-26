@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { link, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { loadLocaleFile } from '../locale-files.ts';
+import { parseLocaleFile } from '../locale-files.ts';
 import type { LocaleEntry } from '../locales.ts';
 
 /** Replaces the file in one step, so that a crash cannot leave half a file. */
@@ -14,17 +14,30 @@ export async function writeIfChanged(path: string, content: string): Promise<voi
   await rename(temporary, path);
 }
 
+type Parse = (content: string, path: string) => Record<string, LocaleEntry>;
+
 /** One locale file. A person can edit it while the command runs, so every save starts from the file on disk. */
 export class LocaleStore {
   readonly path: string;
+  readonly #parse: Parse;
   #saving: Promise<void> = Promise.resolve();
 
-  constructor(path: string) {
+  /** `parse` checks the file. The command passes its own, stricter one. */
+  constructor(path: string, parse: Parse = parseLocaleFile) {
     this.path = path;
+    this.#parse = parse;
   }
 
-  read(): Promise<Record<string, LocaleEntry>> {
-    return loadLocaleFile(this.path);
+  /** The entries, or none when the file does not exist yet. */
+  async read(): Promise<Record<string, LocaleEntry>> {
+    let content: string;
+    try {
+      content = await readFile(this.path, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+      throw error;
+    }
+    return this.#parse(content, this.path);
   }
 
   /** Adds entries. An entry that is already in the file always wins. */
@@ -117,19 +130,20 @@ export async function lockPath(directory: string): Promise<string> {
   return join(folder, `${hash}.lock`);
 }
 
-/** Runs one command that changes locale files at a time. Two `translate` runs would pay for the same text. */
-export async function withLock<Result>(
-  directory: string,
-  run: () => Promise<Result>,
-): Promise<Result> {
+export class LockIsHeld extends Error {}
+
+/**
+ * Takes the lock of a locale folder, so that one command at a time changes its files: two `translate` runs
+ * would pay for the same text. Returns the path to delete when done. The Lock service deletes it on every
+ * exit, Ctrl+C included.
+ */
+export async function acquireLock(directory: string): Promise<string> {
   const path = await lockPath(directory);
   await takeLock(path);
-  try {
-    return await run();
-  } finally {
-    await rm(path, { force: true });
-  }
+  return path;
 }
+
+export const releaseLock = (path: string): Promise<void> => rm(path, { force: true });
 
 /**
  * Takes the lock, or throws when a live process holds it. A lock left by a killed run is removed. The steps
@@ -147,7 +161,7 @@ async function takeLock(path: string): Promise<void> {
       // Released between the two calls. Try again.
       if (owner === null) continue;
       if (isRunning(owner)) {
-        throw new Error(
+        throw new LockIsHeld(
           `Another blank-translation command is changing these locale files (process ${owner}). If none is running, delete ${path}.`,
         );
       }
@@ -167,7 +181,7 @@ async function takeLock(path: string): Promise<void> {
 async function removeStale(ready: string, path: string, owner: number): Promise<void> {
   const breaker = `${path}.break`;
   if (!(await linked(ready, breaker))) {
-    throw new Error(
+    throw new LockIsHeld(
       `Another blank-translation command is removing a lock left by a stopped run. If none is running, delete ${breaker}.`,
     );
   }

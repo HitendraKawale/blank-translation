@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { sep } from 'node:path';
+import { BlankTranslationError } from './errors.ts';
 import { type LocaleEntry, readLocaleFile } from './locales.ts';
 
 export async function loadLocaleFile(path: string): Promise<Record<string, LocaleEntry>> {
@@ -18,7 +19,10 @@ export function parseLocaleFile(content: string, path: string): Record<string, L
   try {
     value = JSON.parse(content);
   } catch (error) {
-    throw new Error(`${path} is not valid JSON: ${(error as Error).message}`);
+    throw new BlankTranslationError(
+      'invalid-message',
+      `${path} is not valid JSON: ${(error as Error).message}`,
+    );
   }
   return readLocaleFile(value, path);
 }

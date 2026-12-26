@@ -1,22 +1,24 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from '@babel/parser';
 import type * as t from '@babel/types';
+import { Effect, Schema } from 'effect';
 import MagicString from 'magic-string';
 import { blankTranslation } from '../config.ts';
-import { type Log, prepareLocales, targetLocales } from './commands.ts';
-import { withLock, writeIfChanged } from './store.ts';
+import { type Log, prepareLocales, runWithLog } from './commands.ts';
+import { SetupProblem } from './errors.ts';
+import { LocaleFiles, Lock, Output } from './services.ts';
 
-export type InitOptions = {
+export type InitInput = {
   readonly root: string;
-  readonly log: Log;
   /** The language the code is written in. */
   readonly sourceLocale: string;
   /** The languages to translate into. */
   readonly locales: readonly string[];
   readonly dryRun?: boolean;
 };
+export type InitOptions = InitInput & { readonly log: Log };
 
 type Framework = 'next' | 'vite';
 /** `after` is null when the file is kept as it is. */
@@ -28,8 +30,62 @@ const CONFIG_ENDS = ['ts', 'mts', 'js', 'mjs'];
  * Sets up a Next.js or Vite app: the setup file, the locale files, the request file and the bundler plugin.
  * Never replaces a file that exists. What it cannot change safely, it prints as a next step.
  */
-export async function initCommand(options: InitOptions): Promise<boolean> {
-  const { root, log, sourceLocale, dryRun } = options;
+export const init = Effect.fn('init')(function* (input: InitInput) {
+  const { root, dryRun } = input;
+  const out = yield* Output;
+  const files = yield* LocaleFiles;
+  const { config, changes, steps, keptSetup } = yield* Effect.tryPromise({
+    try: () => planInit(input),
+    catch: (error) => new SetupProblem({ message: (error as Error).message }),
+  });
+
+  const localeFiles = [
+    ...config.locales
+      .filter((locale) => locale !== config.sourceLocale)
+      .map((locale) => `${config.directory}/${locale}.json`),
+    `${config.directory}/index.ts`,
+  ];
+  const verb = (created: boolean) =>
+    dryRun ? (created ? 'would create' : 'would update') : created ? 'created' : 'updated';
+  const report: string[] = [];
+  for (const change of changes) {
+    const exists = existsSync(join(root, change.path));
+    if (change.after === null)
+      report.push(`  kept     ${change.path}${change.note ? `  ${change.note}` : ''}`);
+    else report.push(`  ${verb(!exists).padEnd(8)} ${change.path}`);
+  }
+  for (const path of keptSetup ? [] : localeFiles) {
+    if (!existsSync(join(root, path))) report.push(`  ${verb(true).padEnd(8)} ${path}`);
+  }
+  yield* out.line(report.join('\n'));
+
+  if (!dryRun) {
+    const directory = join(root, config.directory);
+    yield* files.makeDirectory(directory);
+    // The same lock as translate, which writes the same locale files.
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* (yield* Lock).hold(directory);
+        for (const { path, after } of changes)
+          if (after !== null) yield* files.write(join(root, path), after);
+        if (!keptSetup) yield* prepareLocales(root, config);
+      }),
+    );
+  }
+
+  yield* out.line(
+    ['', 'Next steps', ...steps.map((step, index) => `  ${index + 1}. ${step}`)].join('\n'),
+  );
+  if (dryRun) yield* out.line('Dry run: no file was changed.');
+  return true;
+});
+
+/** Resolves to true when the app is set up. Rejects with the reason when init cannot set it up. */
+export const initCommand = (options: InitOptions): Promise<boolean> =>
+  runWithLog(init(options), options.log);
+
+/** Reads the app and decides every file change and next step, without writing anything. */
+async function planInit({ root, sourceLocale, ...options }: InitInput) {
   if (options.locales.length === 0) {
     throw new Error(
       'Name the languages to translate into, such as: npx blank-translation init --locale pl --locale ja',
@@ -77,6 +133,7 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
         `The language is read from a cookie for now. With Next.js 16.3 or later, ${'translation.request.ts'} can read the [locale] folder with next/root-params, which is faster.`,
       );
     }
+
     changes.push(
       requestFile
         ? { path: requestFile, after: null }
@@ -117,39 +174,7 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
     'Put AI_GATEWAY_API_KEY in .env.local, or choose another model in translation.ts.',
     'Wrap text in <T> from blank-translation/react, then run: npx blank-translation translate',
   );
-
-  const localeFiles = [
-    ...targetLocales({ config }).map((locale) => `${config.directory}/${locale}.json`),
-    `${config.directory}/index.ts`,
-  ];
-  const verb = (created: boolean) =>
-    dryRun ? (created ? 'would create' : 'would update') : created ? 'created' : 'updated';
-  for (const change of changes) {
-    const exists = existsSync(join(root, change.path));
-    if (change.after === null)
-      log(`  kept     ${change.path}${change.note ? `  ${change.note}` : ''}`);
-    else log(`  ${verb(!exists).padEnd(8)} ${change.path}`);
-  }
-  for (const path of setupFile ? [] : localeFiles) {
-    if (!existsSync(join(root, path))) log(`  ${verb(true).padEnd(8)} ${path}`);
-  }
-
-  if (!dryRun) {
-    const directory = join(root, config.directory);
-    await mkdir(directory, { recursive: true });
-    // The same lock as translate, which writes the same locale files.
-    await withLock(directory, async () => {
-      for (const { path, after } of changes)
-        if (after !== null) await writeIfChanged(join(root, path), after);
-      if (!setupFile) await prepareLocales(root, config);
-    });
-  }
-
-  log('');
-  log('Next steps');
-  for (const [index, step] of steps.entries()) log(`  ${index + 1}. ${step}`);
-  if (dryRun) log('Dry run: no file was changed.');
-  return true;
+  return { config, changes, steps, keptSetup: setupFile !== undefined };
 }
 
 const LAYOUT_ENDS = ['tsx', 'ts', 'jsx', 'js'];
@@ -183,18 +208,26 @@ async function installedVersion(
 const compare = (a: readonly [number, number], b: readonly [number, number]): number =>
   a[0] - b[0] || a[1] - b[1];
 
-type Manifest = {
-  readonly dependencies?: Record<string, string>;
-  readonly devDependencies?: Record<string, string>;
-};
+/** The parts of package.json that init reads. Other fields are ignored. */
+const Manifest = Schema.Struct({
+  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+});
+type Manifest = typeof Manifest.Type;
+const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest));
 
 async function readPackage(root: string): Promise<Manifest> {
+  const path = join(root, 'package.json');
+  let content: string;
   try {
-    return JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as Manifest;
+    content = await readFile(path, 'utf8');
   } catch {
-    throw new Error(
-      `Could not read ${join(root, 'package.json')}. Run init in the folder of your app.`,
-    );
+    throw new Error(`Could not read ${path}. Run init in the folder of your app.`);
+  }
+  try {
+    return decodeManifest(content);
+  } catch (issue) {
+    throw new Error(`${path} is not a valid package.json: ${String(issue)}`);
   }
 }
 

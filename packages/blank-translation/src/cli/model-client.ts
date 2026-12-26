@@ -1,0 +1,167 @@
+import { Deferred, type Duration, Effect, Runtime, Schedule, Schema, Semaphore } from 'effect';
+import type { Model, ModelRequest } from '../translate.ts';
+
+/** The model cannot work at all, such as a missing or rejected API key. Stops the whole run once. */
+export class ModelFatal extends Schema.TaggedError<ModelFatal>()('ModelFatal', {
+  message: Schema.String,
+}) {
+  // A setup problem, like a wrong config file.
+  override readonly [Runtime.errorExitCode] = 2;
+}
+
+/** A rate limit, a server error or a timeout. Worth another try after a pause. */
+export class ModelRetryable extends Schema.TaggedError<ModelRetryable>()('ModelRetryable', {
+  message: Schema.String,
+}) {}
+
+/** Anything else. Fails this batch and leaves the other batches alone. */
+export class ModelFailed extends Schema.TaggedError<ModelFailed>()('ModelFailed', {
+  message: Schema.String,
+}) {}
+
+type ErrorFields = {
+  readonly name?: unknown;
+  readonly message?: unknown;
+  readonly statusCode?: unknown;
+  readonly isRetryable?: unknown;
+  readonly type?: unknown;
+  readonly lastError?: unknown;
+  readonly cause?: unknown;
+};
+
+/** The error that says what happened. Some errors keep the real one in `cause`. */
+function unwrap(error: unknown): ErrorFields {
+  let current = (error ?? {}) as ErrorFields;
+  for (let depth = 0; depth < 4; depth++) {
+    const inner = current.cause as ErrorFields | undefined;
+    if (!inner || typeof inner !== 'object' || current.statusCode !== undefined) break;
+    current = inner;
+  }
+  return current;
+}
+
+/** Errors that no retry can fix: every other call would fail the same way. */
+const FATAL_NAMES = new Set([
+  'GatewayAuthenticationError',
+  'GatewayForbiddenError',
+  'GatewayAccessPolicyDeniedError',
+  'GatewayModelNotFoundError',
+  'AI_LoadAPIKeyError',
+  'AI_NoSuchModelError',
+]);
+const RETRYABLE_NAMES = new Set([
+  'GatewayRateLimitError',
+  'GatewayInternalServerError',
+  'GatewayFailedDependencyError',
+  'GatewayResponseError',
+]);
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: removing terminal colors is the purpose
+const COLOR = /\u001b\[[0-9;]*m/g;
+
+/**
+ * Sorts a thrown model error by what to do next. Reads what AI SDK errors carry, without importing `ai`,
+ * which is optional: the error `name`, which is all that is left of a gateway error once `generateText`
+ * rethrows it, and `statusCode`, `isRetryable` and the gateway's `type` when they are there.
+ */
+export function classify(error: unknown): ModelFatal | ModelRetryable | ModelFailed {
+  const outer = (error ?? {}) as ErrorFields;
+  // The AI SDK already retried this call, `maxRetries` times. Another round would stack the retries.
+  if (outer.name === 'AI_RetryError') {
+    const last = classify(outer.lastError ?? new Error(String(outer.message)));
+    return last._tag === 'ModelFatal' ? last : new ModelFailed({ message: last.message });
+  }
+  const e = unwrap(error);
+  const text = typeof e.message === 'string' ? e.message : String(error);
+  // The gateway colors its message for a terminal. A log file or CI shows the codes as text.
+  const message = text.replace(COLOR, '').trim();
+  const name = typeof e.name === 'string' ? e.name : '';
+  const status = typeof e.statusCode === 'number' ? e.statusCode : undefined;
+  if (
+    FATAL_NAMES.has(name) ||
+    status === 401 ||
+    status === 403 ||
+    e.type === 'authentication_error'
+  ) {
+    return new ModelFatal({ message });
+  }
+  if (
+    RETRYABLE_NAMES.has(name) ||
+    e.isRetryable === true ||
+    e.type === 'rate_limit_exceeded' ||
+    status === 408 ||
+    status === 429 ||
+    (status !== undefined && status >= 500)
+  ) {
+    return new ModelRetryable({ message });
+  }
+  return new ModelFailed({ message });
+}
+
+export type ModelClientOptions = {
+  /** Model calls at the same time, over every language together. */
+  readonly permits: number;
+  /** How long one call may take before it is stopped and tried again. */
+  readonly timeout: Duration.Input;
+  /** Extra tries after a rate limit, a server error or a timeout. */
+  readonly retries: number;
+};
+
+/**
+ * Wraps the user's plain async `Model`. Returns the same plain `Model` shape, so the translation loop in
+ * translate.ts stays plain code that also runs in Workers, and `fatal`, which completes on the first error
+ * that makes every other call pointless.
+ */
+export const makeModelClient = Effect.fn('makeModelClient')(function* (
+  model: Model,
+  options: ModelClientOptions,
+) {
+  const permits = yield* Semaphore.make(options.permits);
+  const fatal = yield* Deferred.make<never, ModelFatal>();
+  // Stops the calls that are still running when one of them finds a fatal error.
+  const stopAll = new AbortController();
+
+  const call = (request: ModelRequest) =>
+    Effect.tryPromise({
+      try: (signal) => model({ ...request, signal }),
+      catch: classify,
+    }).pipe(
+      Effect.timeout(options.timeout),
+      Effect.catchTag('TimeoutError', () =>
+        Effect.fail(new ModelRetryable({ message: 'the model did not answer in time' })),
+      ),
+      Effect.retry({
+        while: (error) => error._tag === 'ModelRetryable',
+        schedule: Schedule.jittered(Schedule.exponential('1 second')),
+        times: options.retries,
+      }),
+      Effect.catchTag('ModelRetryable', (error) =>
+        Effect.fail(new ModelFailed({ message: error.message })),
+      ),
+    );
+
+  const translate = (request: ModelRequest) =>
+    Effect.gen(function* () {
+      // After a fatal error, a waiting batch does not call the model at all.
+      if (yield* Deferred.isDone(fatal)) return yield* Deferred.await(fatal);
+      return yield* call(request);
+    }).pipe(
+      Semaphore.withPermit(permits),
+      Effect.tapError((error) =>
+        error._tag === 'ModelFatal'
+          ? Effect.andThen(
+              Deferred.fail(fatal, error),
+              Effect.sync(() => stopAll.abort()),
+            )
+          : Effect.void,
+      ),
+    );
+
+  /** The plain `Model` for translate.ts. `signal` ends every call when the command is interrupted. */
+  const asModel =
+    (signal: AbortSignal): Model =>
+    (request) =>
+      Effect.runPromise(translate(request), { signal: AbortSignal.any([signal, stopAll.signal]) });
+
+  return { asModel, fatal, translate };
+});
