@@ -24,8 +24,6 @@ Blank Translation is an open source TypeScript library for translating your app 
 npm install blank-translation
 ```
 
-The examples below describe the `main` branch. Version 0.0.1 on npm still uses the older function names.
-
 ## Check a translation
 
 A model can write a fluent sentence and still drop your link, rename a variable or forget a plural form. `checkTranslation` finds that before it reaches your users.
