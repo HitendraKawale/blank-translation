@@ -174,3 +174,54 @@ export function parseMessage(source: string): MessageNode[] {
   }
   return nodes(null, null, false);
 }
+
+/** Writes a message so that `parseMessage` reads back the same nodes. Quotes only what would be misread. */
+export function printMessage(nodes: readonly MessageNode[], inPlural = false): string {
+  return nodes
+    .map((node) => {
+      switch (node.type) {
+        case 'text':
+          return quoteText(node.value, inPlural);
+        case 'variable':
+          return `{${node.name}}`;
+        case 'count':
+          return '#';
+        case 'tag': {
+          const content = printMessage(node.children, inPlural);
+          return content ? `<x${node.id}>${content}</x${node.id}>` : `<x${node.id}/>`;
+        }
+        case 'choice': {
+          const plural = node.kind !== 'select' || inPlural;
+          const cases = Object.entries(node.cases)
+            .map(([key, content]) => `${key} {${printMessage(content, plural)}}`)
+            .join(' ');
+          return `{${node.name}, ${node.kind}, ${cases}}`;
+        }
+        default:
+          return node satisfies never;
+      }
+    })
+    .join('');
+}
+
+function quoteText(text: string, inPlural: boolean): string {
+  const special = (at: number) =>
+    text[at] === '{' ||
+    text[at] === '}' ||
+    (text[at] === '#' && inPlural) ||
+    (text[at] === '<' && /^<\/?x\d/.test(text.slice(at, at + 4)));
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    if (special(i)) {
+      let run = '';
+      while (i < text.length && (special(i) || text[i] === "'")) run += text[i++];
+      i--;
+      out += `'${run.replaceAll("'", "''")}'`;
+    } else if (text[i] === "'") {
+      // "It's" stays as it is. An apostrophe is doubled only where it could start a quote.
+      const next = text[i + 1];
+      out += next === undefined || "'{}<>#".includes(next) ? "''" : "'";
+    } else out += text[i];
+  }
+  return out;
+}

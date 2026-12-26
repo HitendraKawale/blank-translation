@@ -1,4 +1,10 @@
-export type ErrorCode = 'invalid-message' | 'unsupported-locale';
+export type ErrorCode =
+  | 'invalid-config'
+  | 'invalid-message'
+  | 'missing-plugin'
+  | 'missing-request-file'
+  | 'unsupported-locale'
+  | 'untranslatable';
 
 /** Every error this library throws on purpose. Branch on `code`, not on the message text. */
 export class BlankTranslationError extends Error {

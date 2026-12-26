@@ -1,0 +1,36 @@
+import { readFile } from 'node:fs/promises';
+import { sep } from 'node:path';
+import { type LocaleEntry, readLocaleFile } from './locales.ts';
+
+export async function loadLocaleFile(path: string): Promise<Record<string, LocaleEntry>> {
+  let content: string;
+  try {
+    content = await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw error;
+  }
+  return parseLocaleFile(content, path);
+}
+
+export function parseLocaleFile(content: string, path: string): Record<string, LocaleEntry> {
+  let value: unknown;
+  try {
+    value = JSON.parse(content);
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${(error as Error).message}`);
+  }
+  return readLocaleFile(value, path);
+}
+
+/** Only what the page needs: no source texts and nothing that still waits for review. */
+export function compactLocaleFile(content: string, path: string): string {
+  const messages: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(parseLocaleFile(content, path))) {
+    if (entry.state === 'accepted') messages[key] = entry.target;
+  }
+  return JSON.stringify(messages);
+}
+
+export const normalizePath = (path: string): string =>
+  sep === '\\' ? path.replaceAll('\\', '/') : path;

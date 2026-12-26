@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  // These files also run in browsers and edge runtimes, so a Node or DOM global must not compile.
+  "compilerOptions": { "types": [], "lib": ["es2023"] },
+  "include": ["src/index.ts", "src/react"]
+}

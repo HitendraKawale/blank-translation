@@ -6,6 +6,7 @@ import {
   type MessageNode,
   parseMessage,
 } from '../src/index.ts';
+import { printMessage } from '../src/message.ts';
 
 test('reads variables, tags and plurals', () => {
   expect(parseMessage('Hi <x0>{name}</x0>, {n, plural, other {# new}}')).toEqual([
@@ -86,6 +87,15 @@ describe('any input', () => {
     fc.assert(
       fc.property(message, (nodes) => {
         expect(parseMessage(print(nodes))).toEqual(nodes);
+      }),
+    );
+  });
+
+  test('printMessage writes what parseMessage reads', () => {
+    fc.assert(
+      fc.property(message, (nodes) => {
+        const printed = printMessage(nodes);
+        expect(parseMessage(printed)).toEqual(nodes);
       }),
     );
   });

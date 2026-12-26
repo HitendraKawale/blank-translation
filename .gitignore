@@ -1,4 +1,12 @@
 node_modules
 dist
+.next
+next-env.d.ts
+*.tsbuildinfo
 *.log
+.env*.local
 .DS_Store
+test-results
+playwright-report
+# Written by next dev
+examples/next/AGENTS.md

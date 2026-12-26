@@ -10,13 +10,19 @@ export type Variant = {
   variables: Map<string, number>;
   tags: Map<number, TagUse>;
   length: number;
+  /** True when the sentence has a letter outside of its variables. */
+  hasWords: boolean;
 };
 
-const MAX_VARIANTS = 256;
+const MAX_VARIANTS = 2000;
 
 /** Lists every sentence a message can produce, so that one good plural case cannot hide a bad one. */
 export function listVariants(message: readonly MessageNode[]): Variant[] {
-  return walk(message, [{ path: new Map(), variables: new Map(), tags: new Map(), length: 0 }], -1);
+  return walk(
+    message,
+    [{ path: new Map(), variables: new Map(), tags: new Map(), length: 0, hasWords: false }],
+    -1,
+  );
 }
 
 function walk(nodes: readonly MessageNode[], start: Variant[], parent: number): Variant[] {
@@ -24,7 +30,10 @@ function walk(nodes: readonly MessageNode[], start: Variant[], parent: number): 
   for (const node of nodes) {
     switch (node.type) {
       case 'text':
-        for (const v of variants) v.length += node.value.length;
+        for (const v of variants) {
+          v.length += node.value.length;
+          v.hasWords ||= /\p{L}/u.test(node.value);
+        }
         break;
       case 'variable':
       case 'count':
@@ -76,5 +85,6 @@ function copy(v: Variant): Variant {
     variables: new Map(v.variables),
     tags: new Map([...v.tags].map(([id, use]) => [id, { ...use, parents: new Set(use.parents) }])),
     length: v.length,
+    hasWords: v.hasWords,
   };
 }

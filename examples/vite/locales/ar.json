@@ -1,0 +1,32 @@
+{
+  "1bc9fb073d298bc4": {
+    "source": "Good morning, <x0>{name}</x0>",
+    "target": "صباح الخير، <x0>{name}</x0>",
+    "state": "accepted"
+  },
+  "4722f586976c0832": {
+    "source": "{role, select, admin {You can delete messages.} other {Ask an admin to delete messages.}}",
+    "target": "{role, select, admin {يمكنك حذف الرسائل.} other {اطلب من المشرف حذف الرسائل.}}",
+    "state": "accepted"
+  },
+  "79db00b6d6403458": {
+    "source": "Receive",
+    "target": "استلام",
+    "state": "accepted"
+  },
+  "b48e3e7900ece2e2": {
+    "source": "You have <x0>{count, plural, one {# unread message} other {# unread messages}}</x0>.",
+    "target": "لديك <x0>{count, plural, zero {لا توجد رسائل غير مقروءة} one {رسالة غير مقروءة واحدة} two {رسالتان غير مقروءتان} few {# رسائل غير مقروءة} many {# رسالة غير مقروءة} other {# رسالة غير مقروءة}}</x0>.",
+    "state": "accepted"
+  },
+  "d5aa73a35c88aa12": {
+    "source": "Switch role",
+    "target": "تبديل الدور",
+    "state": "accepted"
+  },
+  "fad38d25800fc1ba": {
+    "source": "Search messages",
+    "target": "ابحث في الرسائل",
+    "state": "accepted"
+  }
+}

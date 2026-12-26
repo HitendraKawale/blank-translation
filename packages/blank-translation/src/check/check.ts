@@ -79,7 +79,7 @@ export function checkTranslation({ source, target, locale }: CheckInput): CheckR
   };
   checkText(from, to, report);
   checkChoices(from, to, locale, report);
-  checkVariants(from, to, report);
+  checkVariants(from, to, locale, report);
 
   const list = [...issues.values()];
   const rejected = list.some((issue) => issue.severity === 'reject');
@@ -123,11 +123,6 @@ const hasWords = (text: string) => /\p{L}/u.test(text);
 const longest = (variants: readonly Variant[]) => Math.max(...variants.map((v) => v.length));
 
 function checkText(from: Side, to: Side, report: Report): void {
-  if (hasWords(from.text) && !hasWords(to.text)) {
-    // "{home} vs {away}" can become "{home} : {away}", so a person decides when variables remain.
-    const hasVariables = to.variants.some((v) => v.variables.size > 0);
-    report(hasVariables ? 'review' : 'reject', 'no-words', 'the translation has no words');
-  }
   if (CONTROL.test(to.text)) {
     report('reject', 'control-character', 'control or replacement character');
   }
@@ -196,12 +191,21 @@ function checkChoices(from: Side, to: Side, locale: string, report: Report): voi
   }
 }
 
-function checkVariants(from: Side, to: Side, report: Report): void {
+function checkVariants(from: Side, to: Side, locale: string, report: Report): void {
   const variables = new Set(
     from.variants.flatMap((v) => [...v.variables.keys(), ...v.path.keys()]),
   );
   const tags = new Set(from.variants.flatMap((v) => [...v.tags.keys()]));
+  // Plurals that show their number in at least one case, so every case for several numbers needs it.
+  const counted = new Set(
+    from.variants.flatMap((v) => [...v.path.keys()].filter((name) => v.variables.has(name))),
+  );
   for (const variant of to.variants) {
+    for (const [name, choice] of variant.path) {
+      if (counted.has(name) && !variant.variables.has(name) && !impliesNumber(choice, locale)) {
+        report('reject', 'variable-lost', name + when(variant));
+      }
+    }
     for (const name of variant.variables.keys()) {
       if (!variables.has(name)) report('reject', 'variable-unknown', name);
     }
@@ -209,7 +213,8 @@ function checkVariants(from: Side, to: Side, report: Report): void {
       if (!tags.has(id)) report('reject', 'tag-unknown', `x${id}`);
     }
     for (const original of from.variants) {
-      if (sameSituation(original, variant, from.choices)) compare(original, variant, report);
+      if (sameSituation(original, variant, from.choices))
+        compare(original, variant, locale, report);
     }
   }
 }
@@ -224,16 +229,20 @@ function sameSituation(original: Variant, variant: Variant, choices: Side['choic
   return true;
 }
 
-function compare(original: Variant, variant: Variant, report: Report): void {
-  const path = [...variant.path].map(([name, { key }]) => `${name}=${key}`);
-  const where = path.length ? ` when ${path.join(', ')}` : '';
+function compare(original: Variant, variant: Variant, locale: string, report: Report): void {
+  const where = when(variant);
+  if (original.hasWords && !variant.hasWords) {
+    // "{home} vs {away}" can become "{home} : {away}", so a person decides when variables remain.
+    const severity = variant.variables.size > 0 ? 'review' : 'reject';
+    report(severity, 'no-words', `the translation has no words${where}`);
+  }
 
   for (const [name, times] of original.variables) {
     const found = variant.variables.get(name) ?? 0;
-    // "Close one tab" may leave out the number. "Close tabs" for five may not.
-    const exact = /^(zero|one|two|=\d+)$/.test(variant.path.get(name)?.key ?? '');
-    if (found === 0) report(exact ? 'review' : 'reject', 'variable-lost', name + where);
-    else if (found !== times) report('review', 'variable-repeated', name + where);
+    if (found === 0) {
+      if (!impliesNumber(variant.path.get(name), locale))
+        report('reject', 'variable-lost', name + where);
+    } else if (found !== times) report('review', 'variable-repeated', name + where);
   }
 
   for (const [id, before] of original.tags) {
@@ -252,4 +261,19 @@ function compare(original: Variant, variant: Variant, report: Report): void {
       report('review', 'tag-moved', tag);
     }
   }
+}
+
+/** Names the plural and select cases, such as " when count=few". */
+function when(variant: Variant): string {
+  const path = [...variant.path].map(([name, { key }]) => `${name}=${key}`);
+  return path.length ? ` when ${path.join(', ')}` : '';
+}
+
+/** "Close one tab" may leave out the number, because the form is for that number only. "Close tabs" may not. */
+function impliesNumber(
+  choice: { kind: ChoiceKind; key: string } | undefined,
+  locale: string,
+): boolean {
+  if (!choice || choice.kind === 'select') return false;
+  return choice.key.startsWith('=') || pluralForms(locale, choice.kind).exact.has(choice.key);
 }

@@ -13,20 +13,173 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0E0D0D?style=flat-square&labelColor=0E0D0D"></a>
 </p>
 
-Blank Translation is an open source TypeScript library for translating your app with your own model and your own database. It runs inside your app, so there is no account to create and no translation service to depend on.
+Blank Translation is an open source TypeScript library that translates your React app with a model you choose. You wrap text in `<T>` and run one command. The translations are files in your repository, so there is no account to create and no translation service to depend on.
 
 > [!NOTE]
-> This is early. The part that exists today checks a model's translation before you save it. The API will change, so please do not use it in production yet.
+> This is early. React, Next.js and Vite work today. The API may still change, so pin the version you use.
 
-## Installation
+```tsx
+import { Plural, T } from 'blank-translation/react';
 
-```sh
-npm install blank-translation
+<T>
+  Hello <b>{user.name}</b>, you have{' '}
+  <a href="/inbox">
+    <Plural value={count} one="# message" other="# messages" />
+  </a>
+  .
+</T>;
 ```
 
-## Check a translation
+In Polish the link moves to the front of the sentence and the word changes with the number. It stays the same link, with the same click behaviour. You do not wrap variables or number your tags. The bundler plugin reads them from your code.
 
-A model can write a fluent sentence and still drop your link, rename a variable or forget a plural form. `checkTranslation` finds that before it reaches your users.
+## Quick start
+
+```sh
+npm install blank-translation ai
+```
+
+**1. Describe your setup.** Create `translation.ts` next to your `package.json`. Any [AI SDK](https://ai-sdk.dev) model works, and so does [your own function](#use-any-model).
+
+```ts
+import { blankTranslation } from 'blank-translation';
+import { aiSdk } from 'blank-translation/ai-sdk';
+
+export const bt = blankTranslation({
+  sourceLocale: 'en',
+  locales: ['en', 'pl', 'ja'],
+  model: aiSdk('anthropic/claude-haiku-5-5'), // needs AI_GATEWAY_API_KEY in .env.local
+  instructions: 'Speak to the reader informally.',
+});
+```
+
+**2. Translate.** This finds the text in your code, translates what is new and writes `locales/`. Commit that folder.
+
+```sh
+npx blank-translation translate
+```
+
+**3. Connect your framework.**
+
+<details open>
+<summary><b>Next.js</b></summary>
+
+Add the plugin to `next.config.ts`. It supports Turbopack and webpack.
+
+```ts
+import { withBlankTranslation } from 'blank-translation/next';
+
+export default withBlankTranslation({});
+```
+
+Create `translation.request.ts` next to it. It tells server components which language to show. This one reads the `[locale]` folder of `app/[locale]/layout.tsx`. A cookie or a header works too.
+
+```ts
+import { defineRequest } from 'blank-translation/server';
+import { locale } from 'next/root-params';
+import { locales } from './locales';
+
+export default defineRequest({ locales, locale });
+```
+
+Wrap your root layout, so that client components get the language as well.
+
+```tsx
+import { TranslationProvider } from 'blank-translation/server';
+
+<body>
+  <TranslationProvider>{children}</TranslationProvider>
+</body>;
+```
+
+`<T>` now works in server and client components. See the [complete example](examples/next).
+
+</details>
+
+<details>
+<summary><b>Vite</b></summary>
+
+```ts
+import react from '@vitejs/plugin-react';
+import { blankTranslation } from 'blank-translation/vite';
+
+export default defineConfig({ plugins: [blankTranslation(), react()] });
+```
+
+```tsx
+import { TranslationProvider } from 'blank-translation/react';
+import { locales } from './locales';
+
+const translations = await locales.load('pl');
+
+<TranslationProvider translations={translations}>
+  <App />
+</TranslationProvider>;
+```
+
+Each language is loaded only when you ask for it. See the [complete example](examples/vite).
+
+</details>
+
+## Text without elements
+
+```tsx
+import { useT } from 'blank-translation/react';
+
+const t = useT();
+<input placeholder={t('Search files')} aria-label={t('Search in {folder}', { folder })} />;
+```
+
+In async server code, such as `generateMetadata`, use `const t = await getT()` from `blank-translation/server`.
+
+The plugin has to see where `t` comes from. If you pass it to a helper, give the parameter its type: `(t: Translate) => t('Active')`.
+
+For text that depends on a value, use `<Select>` inside `<T>`. For a short word with several meanings, tell the model which one you mean:
+
+```tsx
+<T>
+  <Select value={role} admin="You can delete files." other="Ask an admin to delete files." />
+</T>
+<T context="adjective, the shop is open now">Open</T>
+```
+
+## What happens to a translation
+
+A model can write a fluent sentence and still drop your link, rename a variable or forget a plural form. Every answer is checked before it is saved, and a rejected one goes back to the model with the reason, twice at most.
+
+| Result     | What happens                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `accepted` | Saved and shown in your app.                                                                             |
+| `review`   | Saved, but your app shows the source text until you change its `state` to `accepted` in the locale file. |
+| `failed`   | Not saved. The command lists it and exits with an error.                                                 |
+
+- **Your edits are safe.** The command never changes an entry that already exists.
+- **You pay once.** Only new text is sent to the model.
+- **A missing translation shows the source text**, never a key or an empty space.
+- **Run `npx blank-translation check` in CI.** It fails when a translation is missing or broken, and it calls no model.
+
+The checks cover structure. They cannot tell you whether the meaning is right.
+
+In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.
+
+## Use any model
+
+A model is a function. It gets a batch of messages and returns the text for each `id`.
+
+```ts
+import type { Model } from 'blank-translation';
+
+const model: Model = async ({ from, to, messages }) => {
+  const answers: Record<string, string> = {};
+  for (const { id, source, context, rejected } of messages) {
+    answers[id] = await myModel({ from, to, source, context, rejected });
+  }
+  return answers;
+};
+```
+
+## Check a translation yourself
+
+The same check is available as a function.
 
 ```ts
 import { checkTranslation } from 'blank-translation';
@@ -46,15 +199,11 @@ issues;
 // ]
 ```
 
-| Verdict  | What to do                                                     |
-| -------- | -------------------------------------------------------------- |
-| `accept` | Save it.                                                       |
-| `review` | Save it as unapproved and show it to a person.                 |
-| `reject` | Do not save it. Send `issues` back to the model and ask again. |
-
 It knows which plural forms each language needs, so a Polish translation without its `few` form is rejected and a Japanese one without a plural is fine. It checks structure only. It cannot tell you whether the meaning is right.
 
 ## Message format
+
+This is what models and translators see, and what `t()` accepts, without the elements.
 
 | Write                                           | For                                                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -69,12 +218,10 @@ It knows which plural forms each language needs, so a Polish translation without
 
 ## What is next
 
-- [x] Message format and translation checks
-- [ ] `blankTranslation({ ... })`, one typed config for your locales, model and database
-- [ ] React and Next.js
+- [x] React, Next.js and Vite
 - [ ] Svelte and SvelteKit
-- [ ] A command that translates new interface text and saves it in your repository
-- [ ] Translation of user content, with a lock so that parallel serverless functions pay for each text once
+- [ ] Text that your users write, with your database and a lock, so that parallel serverless functions pay for each text once
+- [ ] A public benchmark of translation models on app text
 
 ## Contributing
 

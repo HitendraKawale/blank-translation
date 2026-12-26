@@ -1,0 +1,42 @@
+{
+  "141a4c9fd531bd17": {
+    "source": "New here? Read <x0>the guide</x0> before you <x1>invite your team</x1>.",
+    "target": "初めてですか？ 先に<x0>ガイド</x0>を読んで、<x1>チームを招待</x1>してみてね。",
+    "state": "accepted"
+  },
+  "1bc9fb073d298bc4": {
+    "source": "Good morning, <x0>{name}</x0>",
+    "target": "おはよう、<x0>{name}</x0>",
+    "state": "accepted"
+  },
+  "4722f586976c0832": {
+    "source": "{role, select, admin {You can delete messages.} other {Ask an admin to delete messages.}}",
+    "target": "{role, select, admin {メッセージを削除できます。} other {管理者にメッセージの削除を頼んでね。}}",
+    "state": "accepted"
+  },
+  "708dbf13f6acc77e": {
+    "source": "Team inbox",
+    "target": "チームの受信箱",
+    "state": "accepted"
+  },
+  "79db00b6d6403458": {
+    "source": "Receive",
+    "target": "受信する",
+    "state": "accepted"
+  },
+  "b48e3e7900ece2e2": {
+    "source": "You have <x0>{count, plural, one {# unread message} other {# unread messages}}</x0>.",
+    "target": "<x0>{count, plural, other {未読メッセージ#件}}</x0>があります。",
+    "state": "accepted"
+  },
+  "d5aa73a35c88aa12": {
+    "source": "Switch role",
+    "target": "役割を切り替え",
+    "state": "accepted"
+  },
+  "fad38d25800fc1ba": {
+    "source": "Search messages",
+    "target": "メッセージを検索",
+    "state": "accepted"
+  }
+}
