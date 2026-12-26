@@ -1,0 +1,255 @@
+import { BlankTranslationError } from '../errors.ts';
+import { type ChoiceKind, type MessageNode, parseMessage } from '../message.ts';
+import { pluralForms } from './plural.ts';
+import { listVariants, type Variant } from './variants.ts';
+
+/** `accept`: save it. `review`: save it as unapproved and show it to a person. `reject`: never save it. */
+export type Verdict = 'accept' | 'review' | 'reject';
+
+export type IssueCode =
+  | 'malformed'
+  | 'no-words'
+  | 'control-character'
+  | 'unbalanced-direction'
+  | 'new-url'
+  | 'unchanged'
+  | 'too-long'
+  | 'choice-added'
+  | 'choice-lost'
+  | 'choice-kind'
+  | 'case-missing'
+  | 'case-unknown'
+  | 'variable-unknown'
+  | 'variable-lost'
+  | 'variable-repeated'
+  | 'tag-unknown'
+  | 'tag-lost'
+  | 'tag-emptied'
+  | 'tag-filled'
+  | 'tag-repeated'
+  | 'tag-split'
+  | 'tag-moved';
+
+export type Issue = {
+  readonly severity: 'review' | 'reject';
+  readonly code: IssueCode;
+  /** What is affected, for people and for a retry prompt. */
+  readonly detail: string;
+};
+
+export type CheckInput = {
+  readonly source: string;
+  /** The translation. Treated as untrusted, so bad input gives a `reject` and never throws. */
+  readonly target: string;
+  /** Locale of `target`, as a BCP 47 tag. */
+  readonly locale: string;
+};
+
+export type CheckResult = { readonly verdict: Verdict; readonly issues: readonly Issue[] };
+
+type Report = (severity: Issue['severity'], code: IssueCode, detail: string) => void;
+type Side = {
+  readonly text: string;
+  readonly variants: readonly Variant[];
+  readonly choices: ReadonlyMap<string, Choice>;
+};
+type Choice = { readonly kind: ChoiceKind; readonly keys: Set<string> };
+
+/**
+ * Decides if a translation is safe to save. It proves that variables, tags and plural forms survived.
+ * It cannot prove that the meaning is right.
+ *
+ * @throws {BlankTranslationError} when `source` is malformed, or a plural needs a locale the runtime does not know.
+ */
+export function checkTranslation({ source, target, locale }: CheckInput): CheckResult {
+  const from = read(source);
+  let to: Side;
+  try {
+    to = read(target);
+  } catch (error) {
+    if (!(error instanceof BlankTranslationError)) throw error;
+    const issue: Issue = { severity: 'reject', code: 'malformed', detail: error.message };
+    return { verdict: 'reject', issues: [issue] };
+  }
+
+  const issues = new Map<string, Issue>();
+  const report: Report = (severity, code, detail) => {
+    const key = `${severity} ${code} ${detail}`;
+    if (!issues.has(key)) issues.set(key, { severity, code, detail });
+  };
+  checkText(from, to, report);
+  checkChoices(from, to, locale, report);
+  checkVariants(from, to, report);
+
+  const list = [...issues.values()];
+  const rejected = list.some((issue) => issue.severity === 'reject');
+  return { verdict: rejected ? 'reject' : list.length ? 'review' : 'accept', issues: list };
+}
+
+function read(message: string): Side {
+  const nodes = parseMessage(message);
+  return { text: plainText(nodes), variants: listVariants(nodes), choices: listChoices(nodes) };
+}
+
+function plainText(nodes: readonly MessageNode[]): string {
+  let text = '';
+  for (const node of nodes) {
+    if (node.type === 'text') text += node.value;
+    if (node.type === 'tag') text += plainText(node.children);
+    if (node.type === 'choice') text += Object.values(node.cases).map(plainText).join(' ');
+  }
+  return text;
+}
+
+function listChoices(nodes: readonly MessageNode[], found = new Map<string, Choice>()) {
+  for (const node of nodes) {
+    if (node.type === 'tag') listChoices(node.children, found);
+    if (node.type === 'choice') {
+      const choice = found.get(node.name) ?? { kind: node.kind, keys: new Set<string>() };
+      found.set(node.name, choice);
+      for (const [key, content] of Object.entries(node.cases)) {
+        choice.keys.add(key);
+        listChoices(content, found);
+      }
+    }
+  }
+  return found;
+}
+
+const URL_PATTERN = /https?:\/\/[^\s<>"')]+/g;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is the purpose
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/;
+const hasWords = (text: string) => /\p{L}/u.test(text);
+const longest = (variants: readonly Variant[]) => Math.max(...variants.map((v) => v.length));
+
+function checkText(from: Side, to: Side, report: Report): void {
+  if (hasWords(from.text) && !hasWords(to.text)) {
+    // "{home} vs {away}" can become "{home} : {away}", so a person decides when variables remain.
+    const hasVariables = to.variants.some((v) => v.variables.size > 0);
+    report(hasVariables ? 'review' : 'reject', 'no-words', 'the translation has no words');
+  }
+  if (CONTROL.test(to.text)) {
+    report('reject', 'control-character', 'control or replacement character');
+  }
+  if (!directionIsBalanced(to.text)) {
+    report('reject', 'unbalanced-direction', 'a text direction mark is not closed');
+  }
+  for (const url of to.text.match(URL_PATTERN) ?? []) {
+    if (!from.text.includes(url)) report('review', 'new-url', url);
+  }
+  if (hasWords(from.text) && from.text.trim() === to.text.trim()) {
+    report('review', 'unchanged', 'same as the source');
+  }
+  const before = longest(from.variants);
+  const after = longest(to.variants);
+  if (after > 60 && after > before * 3) {
+    report('review', 'too-long', `${after} characters from ${before}`);
+  }
+}
+
+/** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */
+function directionIsBalanced(text: string): boolean {
+  let embeds = 0;
+  let isolates = 0;
+  for (const char of text) {
+    if (/[\u202a\u202b\u202d\u202e]/.test(char)) embeds++;
+    if (char === '\u202c') embeds--;
+    if (/[\u2066-\u2068]/.test(char)) isolates++;
+    if (char === '\u2069') isolates--;
+    if (embeds < 0 || isolates < 0) return false;
+  }
+  return embeds === 0 && isolates === 0;
+}
+
+function checkChoices(from: Side, to: Side, locale: string, report: Report): void {
+  for (const [name, choice] of to.choices) {
+    const original = from.choices.get(name);
+    if (!original) report('reject', 'choice-added', name);
+    else if (original.kind !== choice.kind) report('reject', 'choice-kind', name);
+    else if (choice.kind === 'select') {
+      for (const key of original.keys) {
+        if (!choice.keys.has(key)) report('reject', 'case-missing', `${name}: ${key}`);
+      }
+      for (const key of choice.keys) {
+        if (!original.keys.has(key)) report('reject', 'case-unknown', `${name}: ${key}`);
+      }
+    } else {
+      const forms = pluralForms(locale, choice.kind);
+      for (const form of forms.all) {
+        if (!choice.keys.has(form)) {
+          report(forms.common.has(form) ? 'reject' : 'review', 'case-missing', `${name}: ${form}`);
+        }
+      }
+      for (const key of choice.keys) {
+        if (!key.startsWith('=') && !forms.all.has(key)) {
+          report('reject', 'case-unknown', `${name}: ${key}`);
+        }
+      }
+    }
+  }
+  for (const [name, choice] of from.choices) {
+    // With only "other", or in a language with one form, "{n} tabs" says the same as the plural.
+    const optional =
+      choice.keys.size === 1 ||
+      (choice.kind !== 'select' && pluralForms(locale, choice.kind).all.size === 1);
+    if (!to.choices.has(name) && !optional) report('reject', 'choice-lost', name);
+  }
+}
+
+function checkVariants(from: Side, to: Side, report: Report): void {
+  const variables = new Set(
+    from.variants.flatMap((v) => [...v.variables.keys(), ...v.path.keys()]),
+  );
+  const tags = new Set(from.variants.flatMap((v) => [...v.tags.keys()]));
+  for (const variant of to.variants) {
+    for (const name of variant.variables.keys()) {
+      if (!variables.has(name)) report('reject', 'variable-unknown', name);
+    }
+    for (const id of variant.tags.keys()) {
+      if (!tags.has(id)) report('reject', 'tag-unknown', `x${id}`);
+    }
+    for (const original of from.variants) {
+      if (sameSituation(original, variant, from.choices)) compare(original, variant, report);
+    }
+  }
+}
+
+/** True when a reader who sees `variant` in the translation would have seen `original` in the source. */
+function sameSituation(original: Variant, variant: Variant, choices: Side['choices']): boolean {
+  for (const [name, { key }] of original.path) {
+    const chosen = variant.path.get(name)?.key;
+    if (chosen === undefined) continue;
+    if (key !== (choices.get(name)?.keys.has(chosen) ? chosen : 'other')) return false;
+  }
+  return true;
+}
+
+function compare(original: Variant, variant: Variant, report: Report): void {
+  const path = [...variant.path].map(([name, { key }]) => `${name}=${key}`);
+  const where = path.length ? ` when ${path.join(', ')}` : '';
+
+  for (const [name, times] of original.variables) {
+    const found = variant.variables.get(name) ?? 0;
+    // "Close one tab" may leave out the number. "Close tabs" for five may not.
+    const exact = /^(zero|one|two|=\d+)$/.test(variant.path.get(name)?.key ?? '');
+    if (found === 0) report(exact ? 'review' : 'reject', 'variable-lost', name + where);
+    else if (found !== times) report('review', 'variable-repeated', name + where);
+  }
+
+  for (const [id, before] of original.tags) {
+    const after = variant.tags.get(id);
+    const tag = `x${id}${where}`;
+    if (!after) {
+      report('reject', 'tag-lost', tag);
+      continue;
+    }
+    if (before.full && !after.full) report('reject', 'tag-emptied', tag);
+    if (!before.full && after.full) report('reject', 'tag-filled', tag);
+    if (!before.full && after.empty !== before.empty) report('reject', 'tag-repeated', tag);
+    // A German verb can split one link into two. That is valid, but a person should look.
+    if (before.full && after.full > before.full) report('review', 'tag-split', tag);
+    if ([...after.parents].some((parent) => !before.parents.has(parent))) {
+      report('review', 'tag-moved', tag);
+    }
+  }
+}

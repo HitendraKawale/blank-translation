@@ -1,0 +1,23 @@
+{
+  "name": "blank-translation-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "biome check --error-on-warnings",
+    "fix": "biome check --write",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "changeset": "changeset",
+    "release": "pnpm check && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@changesets/cli": "3.2.0"
+  }
+}
