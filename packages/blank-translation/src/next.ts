@@ -4,8 +4,11 @@ import { relative, resolve } from 'node:path';
 import type { NextConfig } from 'next';
 import type { TurbopackRuleConfigCollection } from 'next/dist/server/config-shared';
 import { normalizePath } from './locale-files.ts';
+import type { LoaderOptions } from './next-loader.ts';
 
 export type NextPluginOptions = {
+  /** Folder of the translation files. Default: `locales`. */
+  readonly directory?: string;
   /** The file that finds the language of a request. Default: `translation.request.ts`, also in `src`. */
   readonly request?: string;
   /** Folder of the app, when you run `next build <folder>` from another one. Use `import.meta.dirname`. */
@@ -39,14 +42,18 @@ function extend(config: NextConfig, options: NextPluginOptions): NextConfig {
     ? [options.request]
     : ['translation.request.ts', 'src/translation.request.ts'];
   const request = names.map((name) => resolve(root, name)).find((path) => existsSync(path));
-  const loader = {
-    loader: createRequire(import.meta.url).resolve('blank-translation/next-loader'),
+  const loaderOptions: LoaderOptions = {
+    directory: resolve(root, options.directory ?? 'locales'),
     // Reported when a file needs it. A production server has only the built app and must still start.
-    options: request
+    ...(request
       ? {}
       : {
           missingRequestFile: `Could not find ${names.join(' or ')} in ${root}. It tells server components which language to show.`,
-        },
+        }),
+  };
+  const loader = {
+    loader: createRequire(import.meta.url).resolve('blank-translation/next-loader'),
+    options: loaderOptions,
   };
   return {
     ...config,

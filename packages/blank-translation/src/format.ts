@@ -19,14 +19,21 @@ function read(message: string): readonly MessageNode[] | null {
   return nodes;
 }
 
+/** The key of a message, or its translations by language when the build wrote them into the code. */
+export type MessageId = string | Readonly<Record<string, string>>;
+
 /** The translation, or the source text when there is none or a hand edit broke it. */
 export function findMessage(
   translations: Translations,
-  id: string | undefined,
+  id: MessageId | undefined,
   source: string,
 ): Message {
   const { messages, locale, sourceLocale } = translations;
-  const target = id !== undefined && Object.hasOwn(messages, id) ? messages[id] : undefined;
+  const [targets, name] = typeof id === 'object' ? [id, locale] : [messages, id];
+  // Without a provider both languages are "en", which can be a translation when the source is German.
+  const isSource = locale === sourceLocale;
+  const target =
+    !isSource && name !== undefined && Object.hasOwn(targets, name) ? targets[name] : undefined;
   const nodes = target === undefined ? null : read(target);
   if (nodes) return { nodes, locale };
   return { nodes: read(source) ?? [{ type: 'text', value: source }], locale: sourceLocale };
