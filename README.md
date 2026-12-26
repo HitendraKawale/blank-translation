@@ -5,6 +5,8 @@
   </picture>
 </a>
 
+<br>
+
 <p align="center">
   <a href="https://www.npmjs.com/package/blank-translation"><img alt="npm version" src="https://img.shields.io/npm/v/blank-translation?style=flat-square&label=npm&labelColor=0E0D0D&color=0E0D0D"></a>
   <a href="https://github.com/kiritocode1/blank-translation/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/kiritocode1/blank-translation/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0E0D0D"></a>
