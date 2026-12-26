@@ -8,9 +8,9 @@
 <br>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/blank-translation"><img alt="npm version" src="https://img.shields.io/npm/v/blank-translation?style=flat-square&label=npm&labelColor=0E0D0D&color=0E0D0D"></a>
-  <a href="https://github.com/kiritocode1/blank-translation/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/kiritocode1/blank-translation/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0E0D0D"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0E0D0D?style=flat-square&labelColor=0E0D0D"></a>
+  <a href="https://www.npmjs.com/package/blank-translation"><img alt="npm version" src="https://img.shields.io/npm/v/blank-translation?style=flat-square&label=npm&labelColor=000000&color=000000"></a>
+  <a href="https://github.com/kiritocode1/blank-translation/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/kiritocode1/blank-translation/ci.yml?branch=main&style=flat-square&label=CI&labelColor=000000"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-000000?style=flat-square&labelColor=000000"></a>
 </p>
 
 Blank Translation is an open source TypeScript library that translates your React app with a model you choose. You wrap text in `<T>` and run one command. The translations are files in your repository, so there is no account to create and no translation service to depend on.
@@ -92,6 +92,12 @@ import { TranslationProvider } from 'blank-translation/server';
 ```
 
 `<T>` now works in server and client components. See the [complete example](examples/next).
+
+Each page and script contains only the messages it shows. Text elsewhere in the app does not make a page larger, which matters on hosts that charge for every cached page they write. A client component carries its text in all your languages, about 0.03 KB compressed per message and language.
+
+Keep the language in the URL if you can. When `translation.request.ts` reads a cookie or a header, Next.js renders the page again for every visit.
+
+If your translations are not in `locales`, pass the folder: `withBlankTranslation({}, { directory: 'translations' })`.
 
 </details>
 
