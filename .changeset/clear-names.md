@@ -1,6 +1,6 @@
 ---
-
-## "blank-translation": minor
+"blank-translation": minor
+---
 
 `check` is now `checkTranslation({ source, target, locale })` and returns `{ verdict, issues }`. `parse` is now `parseMessage`. Errors are `BlankTranslationError` with a `code`.
 
