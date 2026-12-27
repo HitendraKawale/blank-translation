@@ -1,5 +1,6 @@
 import { BlankTranslationError } from '../errors.ts';
 import { type ChoiceKind, type MessageNode, parseMessage } from '../message.ts';
+import { checkMeaning } from './meaning.ts';
 import { pluralForms } from './plural.ts';
 import { listVariants, type Variant } from './variants.ts';
 
@@ -13,6 +14,11 @@ export type IssueCode =
   | 'unbalanced-direction'
   | 'new-url'
   | 'unchanged'
+  | 'untranslated'
+  | 'wrong-script'
+  | 'commentary'
+  | 'context-leaked'
+  | 'repetition'
   | 'too-long'
   | 'choice-added'
   | 'choice-lost'
@@ -43,11 +49,15 @@ export type CheckInput = {
   readonly target: string;
   /** Locale of `target`, as a BCP 47 tag. */
   readonly locale: string;
+  /** Locale of `source`. With it, a copy into the same language, such as from en to en-GB, is allowed. */
+  readonly sourceLocale?: string;
+  /** What the model was told about the text. A part of it in the answer means the model copied it in. */
+  readonly context?: string;
 };
 
 export type CheckResult = { readonly verdict: Verdict; readonly issues: readonly Issue[] };
 
-type Report = (severity: Issue['severity'], code: IssueCode, detail: string) => void;
+export type Report = (severity: Issue['severity'], code: IssueCode, detail: string) => void;
 type Side = {
   readonly text: string;
   readonly variants: readonly Variant[];
@@ -56,12 +66,14 @@ type Side = {
 type Choice = { readonly kind: ChoiceKind; readonly keys: Set<string> };
 
 /**
- * Decides if a translation is safe to save. It proves that variables, tags and plural forms survived.
- * It cannot prove that the meaning is right.
+ * Decides if a translation is safe to save. It proves that variables, tags and plural forms survived,
+ * and catches answers that are not a translation at all, such as the source copied back or a note
+ * from the model. It cannot prove that the meaning is right.
  *
  * @throws {BlankTranslationError} when `source` is malformed, or a plural needs a locale the runtime does not know.
  */
-export function checkTranslation({ source, target, locale }: CheckInput): CheckResult {
+export function checkTranslation(input: CheckInput): CheckResult {
+  const { source, target, locale } = input;
   const from = read(source);
   let to: Side;
   try {
@@ -78,6 +90,18 @@ export function checkTranslation({ source, target, locale }: CheckInput): CheckR
     if (!issues.has(key)) issues.set(key, { severity, code, detail });
   };
   checkText(from, to, report);
+  checkMeaning(
+    {
+      source: from.text,
+      target: to.text,
+      targetVariants: to.variants.map((variant) => variant.text),
+      sourceVariants: from.variants.map((variant) => variant.text),
+      locale,
+      sourceLocale: input.sourceLocale,
+      context: input.context,
+    },
+    report,
+  );
   checkChoices(from, to, locale, report);
   checkVariants(from, to, locale, report);
 
@@ -119,7 +143,6 @@ function listChoices(nodes: readonly MessageNode[], found = new Map<string, Choi
 const URL_PATTERN = /https?:\/\/[^\s<>"')]+/g;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is the purpose
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/;
-const hasWords = (text: string) => /\p{L}/u.test(text);
 const longest = (variants: readonly Variant[]) => Math.max(...variants.map((v) => v.length));
 
 function checkText(from: Side, to: Side, report: Report): void {
@@ -131,9 +154,6 @@ function checkText(from: Side, to: Side, report: Report): void {
   }
   for (const url of to.text.match(URL_PATTERN) ?? []) {
     if (!from.text.includes(url)) report('review', 'new-url', url);
-  }
-  if (hasWords(from.text) && from.text.trim() === to.text.trim()) {
-    report('review', 'unchanged', 'same as the source');
   }
   const before = longest(from.variants);
   const after = longest(to.variants);

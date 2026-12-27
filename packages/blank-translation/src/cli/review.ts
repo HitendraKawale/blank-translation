@@ -44,7 +44,11 @@ export const review = Effect.fn('review')(function* (input: ReviewInput) {
         locale,
         Object.entries(entries)
           .filter(([, entry]) => entry.state === 'review')
-          .map(([id, entry]) => ({ id, entry, issues: issuesOf(entry, locale) })),
+          .map(([id, entry]) => ({
+            id,
+            entry,
+            issues: issuesOf(entry, locale, config.sourceLocale),
+          })),
       );
     }
     if (!changes) {
@@ -149,9 +153,9 @@ export function planReview(
   return { plan, problems, lines };
 }
 
-function issuesOf({ source, target }: LocaleEntry, locale: string): Issue[] {
+function issuesOf({ source, target }: LocaleEntry, locale: string, sourceLocale: string): Issue[] {
   try {
-    return [...checkTranslation({ source, target, locale }).issues];
+    return [...checkTranslation({ source, target, locale, sourceLocale }).issues];
   } catch (error) {
     return [{ severity: 'reject', code: 'malformed', detail: (error as Error).message }];
   }

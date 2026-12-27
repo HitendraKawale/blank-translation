@@ -100,13 +100,16 @@ describe('any input', () => {
     );
   });
 
-  test('a message is never rejected as its own translation', () => {
+  test('the structure of a message always passes as its own translation', () => {
+    // Random text can be Greek in an "en" message, so the checks on letters and words do not apply here.
+    const unstructural =
+      /control|direction|wrong-script|untranslated|commentary|context|repetition/;
     fc.assert(
       fc.property(message, (nodes) => {
         const source = print(nodes);
         const { issues } = checkTranslation({ source, target: source, locale: 'en' });
         const structural = issues.filter(
-          (i) => i.severity === 'reject' && !/control|direction/.test(i.code),
+          (i) => i.severity === 'reject' && !unstructural.test(i.code),
         );
         expect(structural).toEqual([]);
       }),

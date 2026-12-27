@@ -219,6 +219,8 @@ export const check = Effect.fn('check')(function* (input: CommandInput) {
         source: message.source,
         target: entry.target,
         locale,
+        sourceLocale: config.sourceLocale,
+        context: describe(message),
       });
       if (verdict !== 'reject') continue;
       problems++;

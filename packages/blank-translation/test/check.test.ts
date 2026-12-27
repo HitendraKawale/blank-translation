@@ -127,7 +127,7 @@ describe('checkTranslation', () => {
       'Save',
       'Speichern (Here is the translation you asked for, using the formal tone common in software)',
       'de',
-      'review',
+      'reject',
     ],
     [
       'prototype key',
@@ -185,5 +185,220 @@ describe('checkTranslation', () => {
     expectTypeOf(result.verdict).toEqualTypeOf<Verdict>();
     // @ts-expect-error A misspelled code must not compile.
     expect(result.issues.some((issue) => issue.code === 'tag-los')).toBe(false);
+  });
+});
+
+describe('checkTranslation finds answers that are not a translation', () => {
+  type Case = {
+    source: string;
+    target: string;
+    locale: string;
+    sourceLocale?: string;
+    context?: string;
+    verdict: Verdict;
+    code?: string;
+  };
+  test.each<[string, Case]>([
+    [
+      'source copied back',
+      {
+        source: 'Turn off email notifications',
+        target: 'Turn off email notifications',
+        locale: 'de',
+        sourceLocale: 'en',
+        verdict: 'reject',
+        code: 'untranslated',
+      },
+    ],
+    [
+      'source with the context added',
+      {
+        source: 'Search messages',
+        target: 'Search messages (placeholder of the search field in the inbox)',
+        locale: 'pl',
+        context: 'Placeholder of the search field in the inbox',
+        verdict: 'reject',
+        code: 'context-leaked',
+      },
+    ],
+    [
+      'English in a Japanese answer',
+      {
+        source: 'Turn off email notifications',
+        target: 'Turn off notifications',
+        locale: 'ja',
+        verdict: 'reject',
+        code: 'wrong-script',
+      },
+    ],
+    [
+      'a name in Latin letters in Japanese',
+      { source: 'Apple Pay', target: 'Apple Pay', locale: 'ja', verdict: 'review' },
+    ],
+    [
+      'a name inside a Japanese answer',
+      {
+        source: 'Sign in with GitHub',
+        target: 'GitHubでサインイン',
+        locale: 'ja',
+        verdict: 'accept',
+      },
+    ],
+    [
+      'Japanese with kanji only',
+      { source: 'Settings', target: '設定', locale: 'ja', verdict: 'accept' },
+    ],
+    [
+      'Japanese long vowel mark',
+      { source: 'Search messages', target: 'メッセージを検索', locale: 'ja', verdict: 'accept' },
+    ],
+    ['Korean', { source: 'Settings', target: '설정', locale: 'ko', verdict: 'accept' }],
+    [
+      'Chinese inside a German answer',
+      {
+        source: 'Save changes',
+        target: 'Änderungen 保存',
+        locale: 'de',
+        verdict: 'reject',
+        code: 'wrong-script',
+      },
+    ],
+    [
+      'Russian in Latin letters',
+      {
+        source: 'Turn off notifications',
+        target: 'Otklyuchit uvedomleniya',
+        locale: 'ru',
+        verdict: 'reject',
+        code: 'wrong-script',
+      },
+    ],
+    [
+      'a note before the answer',
+      {
+        source: 'Save',
+        target: 'Here is the translation: Speichern',
+        locale: 'de',
+        verdict: 'reject',
+        code: 'commentary',
+      },
+    ],
+    [
+      'a French note the source does not have',
+      {
+        source: 'Changes are saved',
+        target: 'Note : les modifications sont enregistrées',
+        locale: 'fr',
+        verdict: 'reject',
+        code: 'commentary',
+      },
+    ],
+    [
+      'a French note the source has',
+      {
+        source: 'Note: changes are saved',
+        target: 'Note : les modifications sont enregistrées',
+        locale: 'fr',
+        verdict: 'accept',
+      },
+    ],
+    [
+      'an English target from German',
+      {
+        source: 'Hier ist Ihre Bestellung',
+        target: 'Here is your order',
+        locale: 'en',
+        sourceLocale: 'de',
+        verdict: 'accept',
+      },
+    ],
+    [
+      'answer in quotes',
+      {
+        source: 'Save',
+        target: '"Speichern"',
+        locale: 'de',
+        verdict: 'reject',
+        code: 'commentary',
+      },
+    ],
+    [
+      'new line break',
+      {
+        source: 'Save changes',
+        target: 'Änderungen\nspeichern',
+        locale: 'de',
+        verdict: 'review',
+        code: 'commentary',
+      },
+    ],
+    [
+      'word loop',
+      {
+        source: 'Turn on',
+        target: 'Włącz Włącz Włącz',
+        locale: 'pl',
+        verdict: 'reject',
+        code: 'repetition',
+      },
+    ],
+    [
+      'loop without spaces',
+      {
+        source: 'Settings',
+        target: '設定設定設定設定',
+        locale: 'ja',
+        verdict: 'reject',
+        code: 'repetition',
+      },
+    ],
+    [
+      'Arabic plural forms that are the same word',
+      {
+        source: '{n, plural, one {file} other {files}}',
+        target: '{n, plural, zero {ملف} one {ملف} two {ملف} few {ملفات} many {ملفًا} other {ملف}}',
+        locale: 'ar',
+        verdict: 'accept',
+      },
+    ],
+    [
+      'Dutch that shares words',
+      {
+        source: 'Is the server online?',
+        target: 'Is de server online?',
+        locale: 'nl',
+        verdict: 'accept',
+      },
+    ],
+    [
+      'a long name kept',
+      {
+        source: 'Google Cloud Storage',
+        target: 'Google Cloud Storage',
+        locale: 'de',
+        verdict: 'review',
+      },
+    ],
+    [
+      'the same language',
+      {
+        source: 'Turn off email notifications',
+        target: 'Turn off email notifications',
+        locale: 'en-GB',
+        sourceLocale: 'en',
+        verdict: 'accept',
+      },
+    ],
+  ])('%s', (_, { verdict, code, ...input }) => {
+    const result = checkTranslation(input);
+    expect(result.verdict).toBe(verdict);
+    if (code) expect(result.issues.map((issue) => issue.code)).toContain(code);
+  });
+
+  test('stays fast on a long answer', () => {
+    const target = 'Änderungen speichern '.repeat(5_000);
+    const started = performance.now();
+    checkTranslation({ source: 'Save changes', target, locale: 'de' });
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
