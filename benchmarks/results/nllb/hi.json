@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 4080,
+  "peakMemoryMB": 4169,
   "run": {
     "language": "hi",
     "load": {
-      "wallSeconds": 2.8688519169999998,
-      "cpuSeconds": 4.8475,
+      "wallSeconds": 2.356347709,
+      "cpuSeconds": 4.193961,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 108.42653625,
-      "cpuSeconds": 381.322531,
+      "wallSeconds": 104.11760608300001,
+      "cpuSeconds": 367.687391,
       "characters": 2926,
       "messages": 62
     },
@@ -261,9 +261,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "आदेश A-48213 03/04/2026 को भेजा गया।",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but hi reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -315,9 +317,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "आपके बिल के बारे में प्रश्न? बिलिंग@acme.example पर ईमेल करें या +49 30 1234567 पर कॉल करें।",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -957,8 +961,8 @@
         "chrF": 56.35015417906446,
         "passed": 1,
         "usage": {
-          "wallSeconds": 178.43605479200005,
-          "cpuSeconds": 623.055871,
+          "wallSeconds": 172.515332416,
+          "cpuSeconds": 602.687355,
           "characters": 6906,
           "messages": 50
         }

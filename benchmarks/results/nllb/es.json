@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 4423,
+  "peakMemoryMB": 4615,
   "run": {
     "language": "es",
     "load": {
-      "wallSeconds": 2.62718925,
-      "cpuSeconds": 4.32997,
+      "wallSeconds": 2.214333916,
+      "cpuSeconds": 3.746661,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 100.231219167,
-      "cpuSeconds": 345.816108,
+      "wallSeconds": 83.635185709,
+      "cpuSeconds": 297.329782,
       "characters": 2791,
       "messages": 56
     },
@@ -284,9 +284,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "La orden A-48213 fue enviada el 03/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but es reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -883,9 +885,11 @@
         "suite": "embedded",
         "id": "file-and-email",
         "source": "Send the file report_2026.pdf to finance@acme.example.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Envía el archivo report_2026.pdf a finan@acme.example.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: finance@acme.example"
+        ],
         "checks": [
           {
             "check": "keep report_2026.pdf",
@@ -969,8 +973,8 @@
         "chrF": 55.077838547763065,
         "passed": 1,
         "usage": {
-          "wallSeconds": 190.224312042,
-          "cpuSeconds": 654.737233,
+          "wallSeconds": 162.878248292,
+          "cpuSeconds": 574.683812,
           "characters": 6906,
           "messages": 50
         }
@@ -981,8 +985,8 @@
         "chrF": 71.02203856574295,
         "passed": 1,
         "usage": {
-          "wallSeconds": 184.795121292,
-          "cpuSeconds": 634.628284,
+          "wallSeconds": 163.719338,
+          "cpuSeconds": 573.744565,
           "characters": 7290,
           "messages": 50
         }

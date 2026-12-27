@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 112,
-  "peakMemoryMB": 796,
+  "peakMemoryMB": 816,
   "run": {
     "language": "ar",
     "load": {
-      "wallSeconds": 1.109342833,
-      "cpuSeconds": 1.063215,
+      "wallSeconds": 1.065496625,
+      "cpuSeconds": 0.976228,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 11.416481375000002,
-      "cpuSeconds": 52.170559,
+      "wallSeconds": 11.529700375000001,
+      "cpuSeconds": 54.648271,
       "characters": 2903,
       "messages": 61
     },
@@ -193,9 +193,11 @@
         "suite": "business",
         "id": "iban",
         "source": "Please transfer the amount to IBAN DE89 3704 0044 0532 0130 00 and use the invoice number as the reference.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "يرجى نقل المبلغ إلى IBAN DE89 37004 0044 5032 030 00 واستخدام رقم الفاتورة كمرجع.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 89370400440532013000"
+        ],
         "checks": [
           {
             "check": "keep DE89 3704 0044 0532 0130 00",
@@ -261,9 +263,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "الأمر A-48213 شُحن في 03/4/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but ar reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -311,9 +315,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "أسئلة عن مشروع قانونك؟ البريد الإلكتروني: biling@acme.example أو الاتصال +49 30 1234567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -587,7 +593,7 @@
         "checks": [
           {
             "check": "term book (noun)",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -853,7 +859,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 241)",
+            "check": "digits (lost 2.4, 1)",
             "pass": false
           },
           {
@@ -866,9 +872,12 @@
         "suite": "embedded",
         "id": "file-and-email",
         "source": "Send the file report_2026.pdf to finance@acme.example.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "أرسل تقرير الملف إلى confinance@acme.example.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: finance@acme.example",
+          "reject value-lost: 2026"
+        ],
         "checks": [
           {
             "check": "keep report_2026.pdf",
@@ -876,7 +885,7 @@
           },
           {
             "check": "keep finance@acme.example",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -950,10 +959,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 52.88310962572846,
-        "passed": 1,
+        "passed": 0.98,
         "usage": {
-          "wallSeconds": 17.848377916999997,
-          "cpuSeconds": 74.303805,
+          "wallSeconds": 17.153001833,
+          "cpuSeconds": 74.804096,
           "characters": 6906,
           "messages": 50
         }

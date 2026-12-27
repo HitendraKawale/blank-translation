@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 4339,
+  "peakMemoryMB": 4674,
   "run": {
     "language": "fr",
     "load": {
-      "wallSeconds": 2.685933583,
-      "cpuSeconds": 4.82194,
+      "wallSeconds": 2.440069375,
+      "cpuSeconds": 4.49974,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 109.229125416,
-      "cpuSeconds": 376.410097,
+      "wallSeconds": 91.02698637499999,
+      "cpuSeconds": 325.082589,
       "characters": 2791,
       "messages": 56
     },
@@ -284,9 +284,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "L'ordre A-48213 a été expédié le 03/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but fr reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -338,9 +340,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Des questions sur votre facture? Envoyer un courriel à la facturation@acme.example ou appeler au +49 30 1234567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -968,8 +972,8 @@
         "chrF": 68.49122608482055,
         "passed": 1,
         "usage": {
-          "wallSeconds": 228.768169917,
-          "cpuSeconds": 781.595431,
+          "wallSeconds": 182.30596849999995,
+          "cpuSeconds": 646.698234,
           "characters": 6906,
           "messages": 50
         }
@@ -980,8 +984,8 @@
         "chrF": 69.55426569519203,
         "passed": 1,
         "usage": {
-          "wallSeconds": 201.13125129200006,
-          "cpuSeconds": 690.197194,
+          "wallSeconds": 174.83570187499998,
+          "cpuSeconds": 613.963855,
           "characters": 7253,
           "messages": 50
         }

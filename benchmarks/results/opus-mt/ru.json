@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 112,
-  "peakMemoryMB": 809,
+  "peakMemoryMB": 819,
   "run": {
     "language": "ru",
     "load": {
-      "wallSeconds": 0.722577,
-      "cpuSeconds": 1.087928,
+      "wallSeconds": 0.7302566250000001,
+      "cpuSeconds": 1.117444,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 13.827327749999998,
-      "cpuSeconds": 63.348576,
+      "wallSeconds": 13.9140735,
+      "cpuSeconds": 65.519303,
       "characters": 2926,
       "messages": 62
     },
@@ -279,9 +279,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "Приказ A-48213 отправлен 03/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but ru reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -333,9 +335,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Вопросы о твоем счёте? Электронная почта: zalling@acme.axeste или countries +49 30 1234567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -908,7 +912,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 241)",
+            "check": "digits (lost 2.4, 1)",
             "pass": false
           },
           {
@@ -921,9 +925,11 @@
         "suite": "embedded",
         "id": "file-and-email",
         "source": "Send the file report_2026.pdf to finance@acme.example.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Отправьте отчет по файлу_2026.pdf на Financial@acme.axple.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: finance@acme.example"
+        ],
         "checks": [
           {
             "check": "keep report_2026.pdf",
@@ -1007,8 +1013,8 @@
         "chrF": 52.79143189014998,
         "passed": 1,
         "usage": {
-          "wallSeconds": 19.792784165999997,
-          "cpuSeconds": 83.885825,
+          "wallSeconds": 19.583474000000002,
+          "cpuSeconds": 85.28202,
           "characters": 6906,
           "messages": 50
         }

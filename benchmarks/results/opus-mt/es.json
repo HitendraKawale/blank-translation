@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 114,
-  "peakMemoryMB": 831,
+  "peakMemoryMB": 838,
   "run": {
     "language": "es",
     "load": {
-      "wallSeconds": 0.819931416,
-      "cpuSeconds": 1.008432,
+      "wallSeconds": 0.8413942080000001,
+      "cpuSeconds": 1.017407,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 9.300003542,
-      "cpuSeconds": 42.249452,
+      "wallSeconds": 9.165341541999998,
+      "cpuSeconds": 43.904837,
       "characters": 2791,
       "messages": 56
     },
@@ -198,9 +198,11 @@
         "suite": "legal",
         "id": "company-register",
         "source": "Acme GmbH is registered with the Local Court of Berlin-Charlottenburg under HRB 123456 B.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Acme GmbH está registrada en el Tribunal Local de Berlín-Charlottenburg bajo HRB 12356 B.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 123456"
+        ],
         "checks": [
           {
             "check": "keep Acme GmbH",
@@ -284,9 +286,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "El pedido A-48213 se envió el 03/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but es reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -338,9 +342,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "¿Preguntas sobre tu factura? Enviar un correo electrónico a billing@acme.ejemplo o llamar al +49 30 1234567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -883,9 +889,11 @@
         "suite": "embedded",
         "id": "file-and-email",
         "source": "Send the file report_2026.pdf to finance@acme.example.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "Enviar el archivo report_2026.pdf a finance@acme.ejemplo.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: finance@acme.example"
+        ],
         "checks": [
           {
             "check": "keep report_2026.pdf",
@@ -969,8 +977,8 @@
         "chrF": 54.23714899807886,
         "passed": 1,
         "usage": {
-          "wallSeconds": 18.086892959,
-          "cpuSeconds": 76.499073,
+          "wallSeconds": 17.719583917000005,
+          "cpuSeconds": 77.702922,
           "characters": 6906,
           "messages": 50
         }
@@ -981,8 +989,8 @@
         "chrF": 73.96154272453558,
         "passed": 1,
         "usage": {
-          "wallSeconds": 17.996070625000005,
-          "cpuSeconds": 76.118073,
+          "wallSeconds": 17.708332916,
+          "cpuSeconds": 78.263374,
           "characters": 7290,
           "messages": 50
         }

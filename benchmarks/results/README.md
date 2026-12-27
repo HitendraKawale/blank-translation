@@ -10,16 +10,16 @@ Model: `Xenova/nllb-200-distilled-600M`.
 
 | Language | Translated | Accepted | Checks passed | Accepted but wrong | chrF general | chrF legal |
 | --- | --- | --- | --- | --- | --- | --- |
-| ar | 91% (61/67) | 76% (51/67) | 74% (46/62) | 9 of 51 | 52.8 |  |
-| de | 91% (61/67) | 76% (51/67) | 79% (58/73) | 8 of 51 | 61.5 | 63.9 |
-| es | 84% (56/67) | 69% (46/67) | 79% (55/70) | 7 of 46 | 55.1 | 71.0 |
-| fr | 84% (56/67) | 70% (47/67) | 81% (57/70) | 8 of 47 | 68.5 | 69.6 |
-| hi | 93% (62/67) | 73% (49/67) | 78% (49/63) | 8 of 49 | 56.4 |  |
+| ar | 91% (61/67) | 75% (50/67) | 74% (46/62) | 9 of 50 | 52.8 |  |
+| de | 91% (61/67) | 75% (50/67) | 79% (58/73) | 7 of 50 | 61.5 | 63.9 |
+| es | 84% (56/67) | 66% (44/67) | 79% (55/70) | 5 of 44 | 55.1 | 71.0 |
+| fr | 84% (56/67) | 67% (45/67) | 81% (57/70) | 6 of 45 | 68.5 | 69.6 |
+| hi | 93% (62/67) | 70% (47/67) | 78% (49/63) | 6 of 47 | 56.4 |  |
 | ja | 93% (62/67) | 79% (53/67) | 67% (46/69) | 12 of 53 | 28.3 |  |
-| ko | 93% (62/67) | 78% (52/67) | 59% (41/69) | 16 of 52 | 31.3 |  |
-| pl | 91% (61/67) | 76% (51/67) | 81% (59/73) | 7 of 51 | 50.1 | 65.5 |
-| ru | 93% (62/67) | 75% (50/67) | 86% (62/72) | 4 of 50 | 54.2 |  |
-| zh | 93% (62/67) | 75% (50/67) | 74% (51/69) | 9 of 50 | 22.7 |  |
+| ko | 93% (62/67) | 75% (50/67) | 59% (41/69) | 15 of 50 | 31.3 |  |
+| pl | 91% (61/67) | 75% (50/67) | 81% (59/73) | 6 of 50 | 50.1 | 65.5 |
+| ru | 93% (62/67) | 73% (49/67) | 86% (62/72) | 3 of 49 | 54.2 |  |
+| zh | 93% (62/67) | 73% (49/67) | 74% (51/69) | 8 of 49 | 22.7 |  |
 
 ### Cost
 
@@ -27,24 +27,24 @@ Rates come from the reference sentences, after the model is loaded. Load time is
 
 | Language | Load, s | Wall s per 1,000 characters | CPU s per 1,000 characters | Peak memory, MB | Model on disk, MB |
 | --- | --- | --- | --- | --- | --- |
-| ar | 3.6 | 39.3 | 121.3 | 3573 | 870 |
-| de | 3.6 | 29.2 | 100.1 | 4020 | 870 |
-| es | 2.6 | 26.4 | 90.8 | 4423 | 870 |
-| fr | 2.7 | 30.4 | 103.9 | 4339 | 870 |
-| hi | 2.9 | 25.8 | 90.2 | 4080 | 870 |
-| ja | 3.1 | 36.6 | 102.5 | 3343 | 870 |
-| ko | 2.4 | 21.1 | 73.3 | 3936 | 870 |
-| pl | 4.0 | 44.5 | 128.0 | 2934 | 870 |
-| ru | 2.5 | 26.4 | 92.6 | 3995 | 870 |
-| zh | 2.5 | 20.7 | 71.2 | 3920 | 870 |
+| ar | 2.1 | 26.0 | 93.0 | 3589 | 870 |
+| de | 2.1 | 23.4 | 83.1 | 4677 | 870 |
+| es | 2.2 | 23.0 | 80.9 | 4615 | 870 |
+| fr | 2.4 | 25.2 | 89.0 | 4674 | 870 |
+| hi | 2.4 | 25.0 | 87.3 | 4169 | 870 |
+| ja | 2.6 | 17.4 | 63.2 | 3301 | 870 |
+| ko | 2.0 | 21.7 | 75.6 | 3712 | 870 |
+| pl | 3.4 | 27.5 | 95.3 | 3796 | 870 |
+| ru | 2.3 | 26.7 | 93.7 | 4276 | 870 |
+| zh | 2.3 | 18.7 | 65.7 | 3942 | 870 |
 
 A whole app translated from nothing, at an assumed 40 characters per message. Later runs translate only new and changed text.
 
 | Messages | Wall time, 1 language | Wall time, 10 languages | CPU hours, 10 languages |
 | --- | --- | --- | --- |
-| 300 | 6 min | 60 min | 3.25 |
-| 3,000 | 60 min | 10.0 h | 32.47 |
-| 30,000 | 10.0 h | 100.1 h | 324.69 |
+| 300 | 5 min | 47 min | 2.76 |
+| 3,000 | 47 min | 7.8 h | 27.56 |
+| 30,000 | 7.8 h | 78.2 h | 275.56 |
 
 ### Checks passed by suite
 
@@ -79,16 +79,16 @@ Model: `Xenova/opus-mt-en-*`.
 
 | Language | Translated | Accepted | Checks passed | Accepted but wrong | chrF general | chrF legal |
 | --- | --- | --- | --- | --- | --- | --- |
-| ar | 91% (61/67) | 70% (47/67) | 48% (30/62) | 18 of 47 | 52.9 |  |
-| de | 91% (61/67) | 78% (52/67) | 89% (65/73) | 4 of 52 | 63.9 | 70.3 |
-| es | 84% (56/67) | 69% (46/67) | 81% (57/70) | 9 of 46 | 54.2 | 74.0 |
-| fr | 84% (56/67) | 66% (44/67) | 87% (61/70) | 4 of 44 | 67.1 | 72.7 |
-| hi | 93% (62/67) | 70% (47/67) | 40% (25/63) | 25 of 47 | 34.5 |  |
+| ar | 91% (61/67) | 64% (43/67) | 48% (30/62) | 15 of 43 | 52.9 |  |
+| de | 91% (61/67) | 76% (51/67) | 89% (65/73) | 3 of 51 | 63.9 | 70.3 |
+| es | 84% (56/67) | 63% (42/67) | 81% (57/70) | 5 of 42 | 54.2 | 74.0 |
+| fr | 84% (56/67) | 63% (42/67) | 87% (61/70) | 3 of 42 | 67.1 | 72.7 |
+| hi | 93% (62/67) | 60% (40/67) | 40% (25/63) | 18 of 40 | 34.5 |  |
 | ja | Opus-MT has no usable Japanese model | | | | | |
 | ko | Opus-MT has no model from en to ko, or it could not be downloaded | | | | | |
 | pl | Opus-MT has no model from en to pl, or it could not be downloaded | | | | | |
-| ru | 93% (62/67) | 75% (50/67) | 67% (48/72) | 16 of 50 | 52.8 |  |
-| zh | 93% (62/67) | 73% (49/67) | 58% (40/69) | 17 of 49 | 27.6 |  |
+| ru | 93% (62/67) | 70% (47/67) | 67% (48/72) | 13 of 47 | 52.8 |  |
+| zh | 93% (62/67) | 69% (46/67) | 58% (40/69) | 14 of 46 | 27.6 |  |
 
 ### Cost
 
@@ -96,21 +96,21 @@ Rates come from the reference sentences, after the model is loaded. Load time is
 
 | Language | Load, s | Wall s per 1,000 characters | CPU s per 1,000 characters | Peak memory, MB | Model on disk, MB |
 | --- | --- | --- | --- | --- | --- |
-| ar | 1.1 | 2.6 | 10.8 | 796 | 112 |
-| de | 1.0 | 2.3 | 9.6 | 777 | 106 |
-| es | 0.8 | 2.5 | 10.8 | 831 | 114 |
-| fr | 1.1 | 2.8 | 12.0 | 802 | 108 |
-| hi | 0.7 | 2.7 | 10.9 | 811 | 111 |
-| ru | 0.7 | 2.9 | 12.1 | 809 | 112 |
-| zh | 1.0 | 2.2 | 9.4 | 911 | 114 |
+| ar | 1.1 | 2.5 | 10.8 | 816 | 112 |
+| de | 1.0 | 2.3 | 9.9 | 772 | 106 |
+| es | 0.8 | 2.5 | 11.0 | 838 | 114 |
+| fr | 1.1 | 2.8 | 12.1 | 810 | 108 |
+| hi | 0.7 | 2.4 | 10.5 | 817 | 111 |
+| ru | 0.7 | 2.8 | 12.3 | 819 | 112 |
+| zh | 1.0 | 2.2 | 9.6 | 933 | 114 |
 
 A whole app translated from nothing, at an assumed 40 characters per message. Later runs translate only new and changed text.
 
 | Messages | Wall time, 1 language | Wall time, 7 languages | CPU hours, 7 languages |
 | --- | --- | --- | --- |
-| 300 | 31 s | 4 min | 0.25 |
-| 3,000 | 5 min | 36 min | 2.52 |
-| 30,000 | 51 min | 6.0 h | 25.19 |
+| 300 | 30 s | 3 min | 0.25 |
+| 3,000 | 5 min | 35 min | 2.54 |
+| 30,000 | 50 min | 5.8 h | 25.41 |
 
 ### Checks passed by suite
 
@@ -153,7 +153,6 @@ Every translation the checker accepted although a check failed. These would ship
 | nllb | ar | embedded/file-and-email | keep report_2026.pdf | أرسل ملف تقرير_2026.pdf إلى finance@acme.example. |
 | nllb | ar | embedded/mixed-quote | keep wireless headphones | نتائج البحث عن " سماعات الرأس اللاسلكية " في الإلكترونيات |
 | nllb | de | legal/right-of-withdrawal | term withdrawal | Sie haben das Recht, diesen Vertrag innerhalb von 14 Tagen ohne Angabe eines Grunds zu kündigen. |
-| nllb | de | business/us-date | avoid US date order | Aufforderung A-48213 wurde am 03/04/2026 versandt. |
 | nllb | de | business/free-shipping | term dollars | Kostenloser Versand bei Bestellungen über 50. |
 | nllb | de | terms/linear | keep Notion; keep Linear | Vorstellung, Slack- und Lineare-Integrationen sind im Geschäftsplan verfügbar. |
 | nllb | de | terms/command | keep npm install | Führen Sie die Installation von npm aus, um die CLI zu aktualisieren. |
@@ -161,22 +160,16 @@ Every translation the checker accepted although a check failed. These would ship
 | nllb | de | embedded/file-and-email | keep report_2026.pdf | Senden Sie die Datei-Bericht_2026.pdf an finance@acme.example. |
 | nllb | de | embedded/mixed-quote | keep wireless headphones | Suchergebnisse für "drahtlose Kopfhörer" in Elektronik. |
 | nllb | es | legal/right-of-withdrawal | term withdrawal | Tiene derecho a retirarse de este contrato en un plazo de catorce días sin dar ninguna razón. |
-| nllb | es | business/us-date | avoid US date order | La orden A-48213 fue enviada el 03/04/2026. |
 | nllb | es | terms/linear | keep Notion; keep Linear | Noción, Slack e integraciones lineales están disponibles en el plan de negocios. |
 | nllb | es | terms/command | keep npm install | Ejecutar la instalación npm para actualizar el CLI. |
 | nllb | es | terms/domain | keep docs.acme.dev | Visite doc.acme.dev para obtener instrucciones de configuración. |
-| nllb | es | embedded/file-and-email | keep finance@acme.example | Envía el archivo report_2026.pdf a finan@acme.example. |
 | nllb | es | embedded/mixed-quote | keep wireless headphones | Resultados de búsqueda de "auriculares inalámbricos" en Electrónica. |
 | nllb | fr | legal/complaint | term supervisory authority | Vous avez le droit de déposer une plainte auprès d'une autorité de surveillance. |
 | nllb | fr | legal/right-of-withdrawal | term withdrawal | Vous avez le droit de vous retirer de ce contrat dans les quatorze jours sans donner de raison. |
-| nllb | fr | business/us-date | avoid US date order | L'ordre A-48213 a été expédié le 03/04/2026. |
-| nllb | fr | business/contact | keep billing@acme.example | Des questions sur votre facture? Envoyer un courriel à la facturation@acme.example ou appeler au +49 30 1234567. |
 | nllb | fr | terms/linear | keep Notion | Les intégrations Slack et Linear sont disponibles dans le plan d'affaires. |
 | nllb | fr | terms/command | keep npm install | Exécutez l'installation npm pour mettre à jour les CLI. |
 | nllb | fr | embedded/file-and-email | keep report_2026.pdf | Envoyer le dossier rapport_2026.pdf à l'adresse finance@acme.example. |
 | nllb | fr | embedded/mixed-quote | keep wireless headphones | Résultats de recherche pour "écouteurs sans fil" dans Electronics. |
-| nllb | hi | business/us-date | avoid US date order | आदेश A-48213 03/04/2026 को भेजा गया। |
-| nllb | hi | business/contact | keep billing@acme.example | आपके बिल के बारे में प्रश्न? बिलिंग@acme.example पर ईमेल करें या +49 30 1234567 पर कॉल करें। |
 | nllb | hi | terms/linear | keep Notion; keep Slack; keep Linear | व्यवसाय योजना में स्लैक और रैखिक एकीकरण उपलब्ध हैं। |
 | nllb | hi | terms/stripe | keep Stripe | स्ट्राइप सभी भुगतानों को सुरक्षित रूप से संसाधित करता है। |
 | nllb | hi | terms/command | keep npm install | सीआईएल को अद्यतन करने के लिए एनपीएम स्थापना चलाएं. |
@@ -199,7 +192,6 @@ Every translation the checker accepted although a check failed. These would ship
 | nllb | ko | business/iban | keep DE89 3704 0044 0532 0130 00 | IBAN DE89 3704 0044 0532 0130 00로 금액을 송신하고 청구서 번호를 참고로 사용하시기 바랍니다. |
 | nllb | ko | business/address | keep Acme Logistics GmbH; keep Friedrichstraße 123 | 환불을 독일의 프리드리히 스트레이스 123, 10117 베를린에 보내십시오. |
 | nllb | ko | business/vat-included | term VAT | 모든 가격에는 19%의 mom가 포함되어 있습니다. |
-| nllb | ko | business/contact | keep billing@acme.example | 청구서에 대한 질문이 있나요? 빌링@acme.example에 이메일을 보내거나 +49 30 1234567에 전화하십시오. |
 | nllb | ko | business/refund-window | term business days | 환불은 5~7일 이내에 처리됩니다. |
 | nllb | ko | terms/wallets | keep Apple Pay; keep Google Pay | 애플 페이 또는 구글 페이로 지불하세요. |
 | nllb | ko | terms/linear | keep Notion; keep Linear | 개념, Slack 및 선형 통합은 비즈니스 계획에서 사용할 수 있습니다. |
@@ -212,18 +204,15 @@ Every translation the checker accepted although a check failed. These would ship
 | nllb | ko | embedded/one-time-code | keep 482913 | 코드 482913입니다 10분 후에 만료됩니다. |
 | nllb | ko | embedded/mixed-quote | keep wireless headphones | 전자에서 "무선 헤드폰"을 검색한 결과 |
 | nllb | pl | legal/complaint | term supervisory authority | Masz prawo złożyć skargę do organu nadzorczego. |
-| nllb | pl | business/us-date | avoid US date order | Zamówienie A-48213 wysłane w dniu 03/04/2026. |
 | nllb | pl | terms/linear | keep Notion | Pojęcie, integracje Slack i Linear są dostępne w planie biznesowym. |
 | nllb | pl | terms/command | keep npm install | Uruchomić instalację npm do aktualizacji CLI. |
 | nllb | pl | terms/domain | keep docs.acme.dev | Wytyczne dotyczące konfiguracji należy odwiedzić na stronie doc.acme.dev. |
 | nllb | pl | embedded/file-and-email | keep report_2026.pdf | Wysyłać raport_2026.pdf na adres finance@acme.example. |
 | nllb | pl | embedded/mixed-quote | keep wireless headphones | Wyniki wyszukiwania "prze słuchawki bezprzewodowe" w Elektronikach. |
-| nllb | ru | business/us-date | keep A-48213 | Заказ А-48213 отправлен 3/04/2026. |
 | nllb | ru | terms/linear | keep Notion | Понятие, Slack и Linear интегрированы в бизнес-плане. |
 | nllb | ru | terms/command | keep npm install | Запустить npm установку для обновления CLI. |
 | nllb | ru | embedded/mixed-quote | keep wireless headphones | Результаты поиска "бедровые наушники" в электронной почте. |
 | nllb | zh | legal/company-register | keep Acme GmbH | 据报道,该公司的公司已在柏林-查洛顿堡地方法院注册,以HRB 123456 B为名. |
-| nllb | zh | business/contact | keep billing@acme.example | 关于你的账单的问题? 电子邮件发送到acme.example或拨打+49 30 1234567. |
 | nllb | zh | terms/wallets | keep Apple Pay; keep Google Pay | 使用果支付或谷歌支付. |
 | nllb | zh | terms/linear | keep Notion; keep Linear | 概念,Slack和线性集成可在商业计划中使用. |
 | nllb | zh | terms/stripe | keep Stripe | 斯泰尔普将所有支付都进行安全处理. |
@@ -234,11 +223,9 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | ar | legal/accept-terms | term privacy | بإنشاء حساب، توافق على شروط الخدمة وتعترف بسياستنا الخاصة |
 | opus-mt | ar | legal/termination | term terminate | يجوز لأي من الطرفين أن ينهي هذا الاتفاق بإشعار كتابي مدته 30 يوما. |
 | opus-mt | ar | legal/company-register | keep Acme GmbH; keep HRB 123456 B | أكمي غمب هي مسجلة لدى المحكمة المحلية في برلين - تشارلوتنبرغ تحت HRB 123456B. |
-| opus-mt | ar | business/iban | keep DE89 3704 0044 0532 0130 00; digits (lost 89370400440532013000) | يرجى نقل المبلغ إلى IBAN DE89 37004 0044 5032 030 00 واستخدام رقم الفاتورة كمرجع. |
 | opus-mt | ar | business/vat-id | keep DE123456789 | رقم تعريفنا على VAT هو DI123456789. |
 | opus-mt | ar | business/address | keep Acme Logistics GmbH; keep Friedrichstraße 123 | "أرسلوا إلى "أكمي لوجيستيز جيمب هيه "فريدمستراي 123, 10117 برلين, ألمانيا |
 | opus-mt | ar | business/vat-included | term VAT | جميع الأسعار تتضمن 19% من القيمة المضافة |
-| opus-mt | ar | business/contact | keep billing@acme.example | أسئلة عن مشروع قانونك؟ البريد الإلكتروني: biling@acme.example أو الاتصال +49 30 1234567. |
 | opus-mt | ar | terms/wallets | keep Apple Pay; keep Google Pay | الدفع مع شركة " آبل باي " أو " جوجل " |
 | opus-mt | ar | terms/linear | keep Notion; keep Slack; keep Linear | ويمكن الاطلاع على دمجات في الخطة التجارية. |
 | opus-mt | ar | terms/stripe | keep Stripe | (هـ) تجهيز جميع المدفوعات بأمان. |
@@ -246,24 +233,17 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | ar | terms/plan-name | keep Pro | ترقية إلى برو للحصول على مشاريع غير محدودة. |
 | opus-mt | ar | terms/domain | keep docs.acme.dev | زيارة للدكتارات. أكمي. دييف لأوامر التثبيت. |
 | opus-mt | ar | embedded/version | digits (lost 2.4, 1); keep 2.4.1 | ويمكن الآن الحصول على أيوس وأندرويد. |
-| opus-mt | ar | embedded/file-and-email | keep report_2026.pdf; keep finance@acme.example | أرسل تقرير الملف إلى confinance@acme.example. |
 | opus-mt | ar | embedded/api-key | keep sk_live_ | إستعمل API مفتاح مع. |
 | opus-mt | ar | embedded/mixed-quote | keep wireless headphones | نتائج البحث عن "الهواتف بلا أسلاك" في الإلكترونيات. |
-| opus-mt | de | business/us-date | avoid US date order | Bestellung A-48213 am 03/04/2026 versendet. |
 | opus-mt | de | terms/linear | keep Notion | Die Begriffe Slack, Slack und Linear sind im Businessplan verfügbar. |
 | opus-mt | de | terms/command | keep npm install | Führen Sie npm installieren, um die CLI zu aktualisieren. |
 | opus-mt | de | embedded/mixed-quote | keep wireless headphones | Suchergebnisse für "wireless headsets" in Electronics. |
 | opus-mt | es | legal/complaint | term supervisory authority | Tiene derecho a presentar una reclamación ante una autoridad de supervisión. |
 | opus-mt | es | legal/right-of-withdrawal | term withdrawal | Tiene derecho a retirarse de este contrato dentro de los catorce días sin dar ninguna razón. |
-| opus-mt | es | legal/company-register | keep HRB 123456 B | Acme GmbH está registrada en el Tribunal Local de Berlín-Charlottenburg bajo HRB 12356 B. |
-| opus-mt | es | business/us-date | avoid US date order | El pedido A-48213 se envió el 03/04/2026. |
-| opus-mt | es | business/contact | keep billing@acme.example | ¿Preguntas sobre tu factura? Enviar un correo electrónico a billing@acme.ejemplo o llamar al +49 30 1234567. |
 | opus-mt | es | terms/linear | keep Linear | Notion, Slack y las integraciones lineales están disponibles en el plan de negocio. |
 | opus-mt | es | terms/command | keep npm install | Ejecute la instalación npm para actualizar el CLI. |
-| opus-mt | es | embedded/file-and-email | keep finance@acme.example | Enviar el archivo report_2026.pdf a finance@acme.ejemplo. |
 | opus-mt | es | embedded/mixed-quote | keep wireless headphones | Resultados de búsqueda para "Auriculares inalámbricos" en Electrónica. |
 | opus-mt | fr | legal/right-of-withdrawal | term withdrawal | Vous avez le droit de vous retirer de ce contrat dans les quatorze jours sans donner de raison. |
-| opus-mt | fr | business/contact | keep billing@acme.example | Des questions sur votre facture? Courriel facturation@acme.exExplication ou téléphoner au +49 30 1234567. |
 | opus-mt | fr | embedded/file-and-email | keep report_2026.pdf | Envoyez le rapport de fichier_2026.pdf à finance@acme.example. |
 | opus-mt | fr | embedded/mixed-quote | keep wireless headphones | Résultats de recherche pour "écouteurs sans fil" en Electronique. |
 | opus-mt | hi | legal/accept-terms | term terms | एक खाते में आकर आप सेवा के हमारे पद पर सहमत हैं और हमारी गोपनीयता नीति स्वीकार करते हैं । |
@@ -271,13 +251,8 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | hi | legal/termination | term terminate | या तो पार्टी 30 दिन के लिखित सूचना के साथ इस मसौदा को बन्द कर सकती है. |
 | opus-mt | hi | legal/liability-cap | term liability | कानून के आधार पर दी गयी अधिकतम सीमा तक, हमारा पूरा दोष उस रकम से बढ़कर नहीं जो आपने पिछले बारह महीनों में दिया था । |
 | opus-mt | hi | legal/payment-obligation | term invoice | मनपसंद ग्राहक 14 दिन की रसीद के भीतर सब को रोटी दे। |
-| opus-mt | hi | legal/company-register | keep Acme GmbH; keep HRB 123456 B | आम तौर पर, बर्लिन-CAConviviviengनबर्ग के स्थानीय आँगन के साथ रजिस्टर किया जाता है HRB356 बी. |
-| opus-mt | hi | business/iban | keep DE89 3704 0044 0532 0130 00; digits (lost 89370400440532013000) | कृपया मुझे 8744450 00 00 00 00 00 00 पर की मात्रा को हस्तांतरित करें और संदर्भ के रूप में scrat संख्या का उपयोग करें. |
-| opus-mt | hi | business/vat-id | keep DE123456789 | हमारी वीएएएए पहचान संख्या D12356789 है. |
 | opus-mt | hi | business/address | keep Acme Logistics GmbH; keep Friedrichstraße 123 | ADYYLLL TAN लॉग्स जीम्बी, फिकम्पिक 123, 10117 बर्लिन, जर्मनी में वापस भेजें. |
-| opus-mt | hi | business/payment-terms | digits (lost 1.5) | भुगतान शर्तों: जाल 30 दिन. प्रति माह 1.1% का अंतिम भुगतान बड़ा संतुलन पर लागू होता है. |
 | opus-mt | hi | business/us-date | keep A-48213 | आदेश ए-48213 2लैंड २,२०/२०26 पर. |
-| opus-mt | hi | business/contact | keep billing@acme.example; digits (lost 49301234567) | अपनी चोंच के बारे में सवाल? ईमेल बिलिंग@come. उदाहरण या कॉल +490567. |
 | opus-mt | hi | terms/wallets | keep Apple Pay; keep Google Pay | सेप्पल पैसे या गूगल भुगतान से भरें. |
 | opus-mt | hi | terms/linear | keep Notion; keep Slack; keep Linear | नैटली, ब्लू और लीनियर संयोजन व्यापार योजना पर उपलब्ध हैं. |
 | opus-mt | hi | terms/stripe | keep Stripe | सभी तरह से भुगतान की प्रक्रिया. |
@@ -287,14 +262,10 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | hi | terms/plan-name | keep Pro | असीमित परियोजना प्राप्त करने के लिए अद्यतन. |
 | opus-mt | hi | terms/domain | keep docs.acme.dev | निर्देश सेट के लिए +2 देखें. |
 | opus-mt | hi | embedded/version | digits (lost 2.4); keep 2.4.1 | संस्करण 2. 4. 1 अब आईएस तथा एंडोडी के लिए उपलब्ध है. |
-| opus-mt | hi | embedded/file-and-email | keep report_2026.pdf; keep finance@acme.example | फ़ाइल रिपोर्ट भेजें (_2026. gconfd के लिए  खर्च करने के लिए; उदाहरण. |
-| opus-mt | hi | embedded/one-time-code | keep 482913; digits (lost 482913) | आपका कोड 4813 है. यह 10 मिनट में समय समाप्त हो गया है. |
 | opus-mt | hi | embedded/api-key | keep sk_live_ | एपीआई कुंजी का प्रयोग करें जो कि  पहिले से मौजूद है _sk_ |
 | opus-mt | hi | embedded/mixed-quote | keep wireless headphones | इलेक्ट्रॉनिक सहायताओं में "स्टिफ़ोटल फोन" के लिए खोज परिणाम. |
 | opus-mt | ru | legal/legal-basis | term GDPR | Мы обрабатываем ваши личные данные согласно статье 6(1)(b) ВВП, чтобы выполнить наш контракт с вами. |
 | opus-mt | ru | business/address | keep Friedrichstraße 123 | Отправьте обратно в Acme Logistics GmbH, Фридрихстрайте 123, 10117 Берлин, Германия. |
-| opus-mt | ru | business/us-date | avoid US date order | Приказ A-48213 отправлен 03/04/2026. |
-| opus-mt | ru | business/contact | keep billing@acme.example | Вопросы о твоем счёте? Электронная почта: zalling@acme.axeste или countries +49 30 1234567. |
 | opus-mt | ru | terms/wallets | keep Apple Pay | Плати с Apple или Google Pay. |
 | opus-mt | ru | terms/linear | keep Notion; keep Slack; keep Linear | В бизнес-плане предусмотрены интеграционные варианты новации, слака и линейных связей. |
 | opus-mt | ru | terms/stripe | keep Stripe | Взрывной процесс обработки всех платежей надежно. |
@@ -304,16 +275,12 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | ru | terms/plan-name | keep Pro | Модернизация в про, чтобы получить неограниченные проекты. |
 | opus-mt | ru | terms/domain | keep docs.acme.dev | Посетите инструкции по подготовке документов. |
 | opus-mt | ru | embedded/version | digits (lost 2.4, 1); keep 2.4.1 | Версия 2-0, сейчас доступна для iOS и Android. |
-| opus-mt | ru | embedded/file-and-email | keep report_2026.pdf; keep finance@acme.example | Отправьте отчет по файлу_2026.pdf на Financial@acme.axple. |
 | opus-mt | ru | embedded/api-key | keep sk_live_ | Используйте ключ API, который начинается со ck_live_. |
 | opus-mt | ru | embedded/mixed-quote | keep wireless headphones | Результаты поиска "беспроводных наушников" в электронике. |
 | opus-mt | zh | legal/accept-terms | term terms | 通过开立账户 你同意我们的服务条件 承认我们的隐私政策 |
 | opus-mt | zh | legal/legal-basis | term GDPR | 我们根据《公约》第6条第1款(b)项处理你的个人资料,以便履行我们与你签订的合同。 |
-| opus-mt | zh | business/iban | keep DE89 3704 0044 0532 0130 00; digits (lost 89370400440532013000) | 请将这笔金额转入IBAN DE89 3704 3704 0044 0532 0130 00,并使用发票号作为参考。 |
 | opus-mt | zh | business/address | keep Acme Logistics GmbH; keep Friedrichstraße 123 | 向德国柏林弗里德里希斯特拉涅州艾克后勤集团 123,10117发回回 |
-| opus-mt | zh | business/payment-terms | digits (lost 1.5) | 付款条件:30天净额。逾期未交余额适用每月1.15美元的逾期收费。 |
 | opus-mt | zh | business/vat-included | digits (lost 19) | 所有价格包括增值税。 |
-| opus-mt | zh | business/contact | keep billing@acme.example | 有关你的账单的问题? 电子邮件账单@acme.example或打电话+49 30 1234567。 |
 | opus-mt | zh | business/quantity-discount | digits (lost 3, 15); avoid save as storing | 买三家或三家以上 并保存 。 |
 | opus-mt | zh | terms/wallets | keep Apple Pay; keep Google Pay | 以苹果付费或谷歌付费支付。 |
 | opus-mt | zh | terms/linear | keep Notion; keep Slack; keep Linear | 业务计划中载有关于点子、黑和线性整合的内容。 |
