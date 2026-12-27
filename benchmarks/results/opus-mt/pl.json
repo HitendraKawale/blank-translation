@@ -1,0 +1,9 @@
+{
+  "engine": "opus-mt",
+  "model": "Xenova/opus-mt-en-pl",
+  "language": "pl",
+  "date": "2026-12-27",
+  "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
+  "sample": 50,
+  "unavailable": "Opus-MT has no model from en to pl, or it could not be downloaded: Unauthorized access to file: \"https://huggingface.co/Xenova/opus-mt-en-pl/resolve/main/config.json\"."
+}

@@ -16,7 +16,8 @@
     "changeset": "changeset",
     "release": "pnpm check && changeset publish",
     "test:e2e": "pnpm build && pnpm --filter e2e test:e2e",
-    "test:e2e:webpack": "pnpm --filter blank-translation build && pnpm --filter example-next exec next build --webpack && BUNDLER=webpack pnpm --filter e2e test:e2e"
+    "test:e2e:webpack": "pnpm --filter blank-translation build && pnpm --filter example-next exec next build --webpack && BUNDLER=webpack pnpm --filter e2e test:e2e",
+    "bench": "pnpm --filter benchmarks bench"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

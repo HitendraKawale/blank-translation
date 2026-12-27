@@ -1,0 +1,81 @@
+# Benchmarks
+
+These benchmarks measure how well the local models translate the text that real apps ship, and what that costs in time and memory. They answer two questions:
+
+- Which texts can I let a local model translate on its own, and which ones need a person or a stronger model?
+- How long does it take to translate my app, on my hardware?
+
+The latest results are in [results/README.md](results/README.md).
+
+## Running
+
+```sh
+pnpm bench                                  # both engines, all ten languages
+pnpm bench --engine opus-mt --lang de       # one engine and language
+pnpm bench --suite legal --sample 10        # one suite, fewer reference sentences
+pnpm bench --report-only                    # rewrite results/README.md from the saved results
+pnpm bench --help
+```
+
+Each engine and language runs in its own process, so the load time and peak memory of one run do not leak into the next. A full run with both engines took 80 minutes on an Apple M2: about 6 for Opus-MT and 74 for NLLB. The first run downloads the models, about 25 MB of FLORES-200 and about 12 MB of DGT.
+
+CI does not run the models. `pnpm test` checks the suites, the scoring and the report with a stand-in translator.
+
+## What is measured
+
+The benchmark runs the library's own translate step, `translateMessages`, with the same checker and retries an app gets. So every number describes what `blank-translation` would save, not what the bare model says.
+
+### The suites
+
+Each suite holds English texts that are hard for a translation library. Every case says in one sentence why it is hard.
+
+| Suite      | What makes it hard                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `legal`    | Terms, privacy and consent. Each legal concept has one established term per language, such as "Widerruf" and not "Kündigung" for a consumer's right of withdrawal in German. |
+| `business` | IBANs, VAT numbers, addresses, prices, dates in US order. One changed character costs money.                                                                                 |
+| `plurals`  | Plural, ordinal and select messages, including `=0` and nested choices.                                                                                                      |
+| `markup`   | Links and emphasis inside sentences. A sentence translator cannot move a tag.                                                                                                |
+| `labels`   | One-word labels such as "Open" or "Order" whose meaning depends on their context.                                                                                            |
+| `terms`    | Product names, commands, shortcuts and domains that must not be translated.                                                                                                  |
+| `tone`     | Error messages and the formal or informal "you".                                                                                                                             |
+| `embedded` | Version numbers, codes and API keys inside text in another script.                                                                                                           |
+
+### Checks
+
+A check is a fact about a translation that a program can decide without a person:
+
+- `keep`: this text is in the translation, unchanged, such as an IBAN or a brand.
+- `term`: one of the accepted legal or business terms for the language is in the translation.
+- `avoid`: a known wrong word is not in the translation, such as a false friend or a date left in US order.
+- `digits`: every number of the source is in the translation. Any script's digits count, and the separators may differ, so "1.5" matches "1,5" and "1000" matches "1 000".
+
+A `term` or `avoid` check without words for a language is skipped for that language.
+
+### The numbers in the report
+
+- **Translated**: texts the model took. A local model leaves out text with words inside a tag, which then goes to the next model in the list or waits for a person.
+- **Accepted**: saved without review.
+- **Checks passed**: share of all checks that passed, also for texts sent to review.
+- **Accepted but wrong**: the checker accepted the text, but a check failed, so it would ship without review. This is the number to watch. The report lists every such case at the end.
+- **chrF general** and **chrF legal**: character n-gram F-score (0 to 100) against human translations. General text is a sample of FLORES-200 devtest. Legal text is a sample of EU legislation from DGT-TM, for the four EU languages only. The score follows sacrebleu 2 defaults.
+- **Form of "you"**: for German, French and Russian, how many texts use the formal form, the informal form, or both in one text.
+
+### Cost
+
+- **Load**: loading the model from disk and translating one short sentence.
+- **Wall and CPU seconds per 1,000 characters**: measured over the reference sentences, after the model is loaded. CPU time adds up every thread, so it is higher than wall time on a multi-core machine.
+- **Peak memory**: the largest resident memory of the process.
+- **Model on disk**: the size of the downloaded model folder.
+
+The app projection multiplies these rates by 300, 3,000 and 30,000 messages at an assumed 40 characters per message. That average is an assumption for interface text, not a measurement. It is the cost of a first full translation; later runs translate only new and changed text.
+
+Every number belongs to the machine named at the top of the report. Run the benchmark on your own hardware before you rely on the times.
+
+## Data and licences
+
+The reference data is downloaded at run time and is never committed. The results keep scores only, not the sentences.
+
+- **FLORES-200** by Meta AI, licensed [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). From `https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz`.
+- **DGT-TM**, the translation memory of the European Commission's Directorate-General for Translation, through OPUS, from `https://object.pouta.csc.fi/OPUS-DGT/v2019/moses/`. © European Union, reused under Commission Decision 2011/833/EU. Only the first 1.5 MB of the English file and of each target-language file is read.
+
+The models have their own licences. NLLB-200 is CC-BY-NC 4.0, so its translations may not be used commercially. Opus-MT models are CC-BY 4.0.
