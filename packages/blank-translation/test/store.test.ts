@@ -1,0 +1,120 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { LocaleStore, lockPath, withLock } from '../src/cli/store.ts';
+
+let folder = '';
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'bt-store-'));
+});
+afterEach(() => rm(folder, { recursive: true, force: true }));
+
+const entry = (target: string, state: 'accepted' | 'review' = 'review') => ({
+  source: 'Save',
+  target,
+  state,
+});
+
+describe('LocaleStore', () => {
+  test('the same store keeps saving after one save fails', async () => {
+    const path = join(folder, 'de.json');
+    const store = new LocaleStore(path);
+    await writeFile(path, '{ not json');
+    await expect(store.add({ a: entry('Speichern') })).rejects.toThrow();
+    await writeFile(path, '{}');
+    await store.add({ a: entry('Speichern') });
+    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ a: entry('Speichern') });
+  });
+
+  test('decide approves and deletes only what still matches the checked entry', async () => {
+    const path = join(folder, 'de.json');
+    const store = new LocaleStore(path);
+    await store.add({ a: entry('Speichern'), b: entry('Sichern'), c: entry('Ablegen') });
+    const checked = await store.read();
+    // A person edits b while review runs.
+    await writeFile(
+      path,
+      JSON.stringify({ ...checked, b: { ...entry('Sichern!'), note: 'mine' } }, null, 2),
+    );
+    const changed = await store.decide(
+      { a: checked.a ?? entry(''), b: checked.b ?? entry('') },
+      { c: checked.c ?? entry('') },
+    );
+    expect(changed).toEqual(['b']);
+    expect(await store.read()).toEqual({
+      a: entry('Speichern', 'accepted'),
+      b: { ...entry('Sichern!'), note: 'mine' },
+    });
+  });
+});
+
+describe('the lock', () => {
+  test('lives in the home folder, so TMPDIR does not split it', async () => {
+    const before = await lockPath(folder);
+    const saved = process.env.TMPDIR;
+    process.env.TMPDIR = join(folder, 'other-tmp');
+    try {
+      expect(await lockPath(folder)).toBe(before);
+    } finally {
+      if (saved === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = saved;
+    }
+    expect(before).not.toContain(tmpdir());
+  });
+
+  test('is refused while a live process holds it, and the message names the file', async () => {
+    const path = await lockPath(folder);
+    await writeFile(path, String(process.pid));
+    try {
+      await expect(withLock(folder, async () => 'ran')).rejects.toThrow(
+        `(process ${process.pid}). If none is running, delete ${path}`,
+      );
+    } finally {
+      await rm(path, { force: true });
+    }
+  });
+
+  test('a lock left by a killed process is removed, and the breaker with it', async () => {
+    const path = await lockPath(folder);
+    await writeFile(path, '999999999');
+    expect(await withLock(folder, async () => 'ran')).toBe('ran');
+    await expect(readFile(path)).rejects.toThrow();
+    await expect(readFile(`${path}.break`)).rejects.toThrow();
+  });
+
+  test('an empty lock file counts as abandoned, not as free to share', async () => {
+    const path = await lockPath(folder);
+    await writeFile(path, '');
+    expect(await withLock(folder, async () => 'ran')).toBe('ran');
+  });
+
+  test('waits for nobody while another run removes a stale lock: it stops and says why', async () => {
+    const path = await lockPath(folder);
+    await writeFile(path, '999999999');
+    await writeFile(`${path}.break`, String(process.pid));
+    try {
+      await expect(withLock(folder, async () => 'ran')).rejects.toThrow(
+        `is removing a lock left by a stopped run. If none is running, delete ${path}.break`,
+      );
+    } finally {
+      await rm(path, { force: true });
+      await rm(`${path}.break`, { force: true });
+    }
+  });
+
+  test('two runs at once: exactly one gets in', async () => {
+    let inside = 0;
+    let most = 0;
+    const run = () =>
+      withLock(folder, async () => {
+        inside++;
+        most = Math.max(most, inside);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        inside--;
+      });
+    const results = await Promise.allSettled([run(), run(), run()]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(most).toBe(1);
+  });
+});

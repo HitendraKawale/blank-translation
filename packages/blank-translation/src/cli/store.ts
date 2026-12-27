@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { link, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { link, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { loadLocaleFile } from '../locale-files.ts';
 import type { LocaleEntry } from '../locales.ts';
@@ -32,6 +32,39 @@ export class LocaleStore {
     return this.#change((entries) => ({ ...added, ...entries }));
   }
 
+  /**
+   * Approves and deletes entries, but only those that still have the source, target and state that the
+   * caller checked. A person can edit the file while a command runs. Returns the keys that were left alone.
+   */
+  async decide(
+    accepted: Readonly<Record<string, LocaleEntry>>,
+    rejected: Readonly<Record<string, LocaleEntry>>,
+  ): Promise<string[]> {
+    const changed: string[] = [];
+    await this.#change((entries) => {
+      changed.length = 0;
+      const same = (id: string, checked: LocaleEntry) => {
+        const now = Object.hasOwn(entries, id) ? entries[id] : undefined;
+        return (
+          now?.source === checked.source &&
+          now.target === checked.target &&
+          now.state === checked.state
+        );
+      };
+      const next = { ...entries };
+      for (const [id, checked] of Object.entries(accepted)) {
+        if (same(id, checked)) next[id] = { ...entries[id], ...checked, state: 'accepted' };
+        else changed.push(id);
+      }
+      for (const [id, checked] of Object.entries(rejected)) {
+        if (same(id, checked)) delete next[id];
+        else changed.push(id);
+      }
+      return next;
+    });
+    return changed;
+  }
+
   /** Marks entries as approved, so that the app shows them. */
   accept(ids: readonly string[]): Promise<void> {
     const accepted = new Set(ids);
@@ -61,19 +94,27 @@ export class LocaleStore {
       const sorted = Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
       await writeIfChanged(this.path, `${JSON.stringify(sorted, null, 2)}\n`);
     };
-    this.#saving = this.#saving.then(save);
-    return this.#saving;
+    const saved = this.#saving.then(save);
+    // A failed save rejects for its caller only. The next one still runs.
+    this.#saving = saved.catch(() => undefined);
+    return saved;
   }
 }
 
 /**
  * Where the lock of a locale folder lives. It is outside the folder, so that a killed run cannot leave a file
- * that gets committed. The real path makes two names for one folder share the lock.
+ * that gets committed. The real path makes two names for one folder share the lock. It is in the home folder,
+ * not in TMPDIR, because two commands of one person can have different TMPDIR values and then never meet.
  */
 export async function lockPath(directory: string): Promise<string> {
   const real = await realpath(directory).catch(() => directory);
   const hash = createHash('sha256').update(real).digest('hex').slice(0, 16);
-  return join(tmpdir(), `blank-translation-${hash}.lock`);
+  const folder =
+    process.platform === 'win32'
+      ? join(homedir(), 'AppData', 'Local', 'blank-translation', 'locks')
+      : join(homedir(), '.cache', 'blank-translation', 'locks');
+  await mkdir(folder, { recursive: true });
+  return join(folder, `${hash}.lock`);
 }
 
 /** Runs one command that changes locale files at a time. Two `translate` runs would pay for the same text. */
@@ -90,26 +131,71 @@ export async function withLock<Result>(
   }
 }
 
+/**
+ * Takes the lock, or throws when a live process holds it. A lock left by a killed run is removed. The steps
+ * are checked with tla-ts in models/lock.tla.ts: no two runs are ever inside at once.
+ */
 async function takeLock(path: string): Promise<void> {
   // The lock appears with the process number already in it, in one step. A lock created empty and
   // written after could be read in between, look abandoned, and be deleted by a second run.
   const ready = `${path}.${randomUUID()}`;
   await writeFile(ready, String(process.pid));
   try {
-    await link(ready, path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    const owner = Number(await readFile(path, 'utf8').catch(() => ''));
-    if (isRunning(owner)) {
-      throw new Error(
-        `Another blank-translation command is changing these locale files (process ${owner}). If none is running, delete ${path}.`,
-      );
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (await linked(ready, path)) return;
+      const owner = await ownerOf(path);
+      // Released between the two calls. Try again.
+      if (owner === null) continue;
+      if (isRunning(owner)) {
+        throw new Error(
+          `Another blank-translation command is changing these locale files (process ${owner}). If none is running, delete ${path}.`,
+        );
+      }
+      await removeStale(ready, path, owner);
     }
-    // Left behind by a run that was killed.
-    await rm(path, { force: true });
-    await takeLock(path);
+    throw new Error(`Could not take the lock ${path}. Try again.`);
   } finally {
     await rm(ready, { force: true });
+  }
+}
+
+/**
+ * Removes a lock left by the killed process `owner`. Only one run at a time does this, the one that holds
+ * the breaker. It reads the lock again and removes it only when it still names that process: a missing
+ * lock may have been taken by another run since, and rm would delete theirs.
+ */
+async function removeStale(ready: string, path: string, owner: number): Promise<void> {
+  const breaker = `${path}.break`;
+  if (!(await linked(ready, breaker))) {
+    throw new Error(
+      `Another blank-translation command is removing a lock left by a stopped run. If none is running, delete ${breaker}.`,
+    );
+  }
+  try {
+    if ((await ownerOf(path)) === owner) await rm(path, { force: true });
+  } finally {
+    await rm(breaker, { force: true });
+  }
+}
+
+/** link() fails when the target exists, so it creates a file only when there is none. */
+async function linked(from: string, to: string): Promise<boolean> {
+  try {
+    await link(from, to);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+/** The process number in a lock file, or null when there is no file. A file with no number reads as 0. */
+async function ownerOf(path: string): Promise<number | null> {
+  try {
+    return Number(await readFile(path, 'utf8')) || 0;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
   }
 }
 

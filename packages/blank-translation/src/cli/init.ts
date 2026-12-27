@@ -57,18 +57,30 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
       ? { path: setupFile, after: null }
       : { path: 'translation.ts', after: setupSource(sourceLocale, locales) },
   );
+  if (setupFile) {
+    // The setup file decides the languages. Locale files written from --locale would disagree with it.
+    steps.push(
+      `${setupFile} exists, so init kept it and its languages. Add ${options.locales.join(', ')} to its locales, then run: npx blank-translation translate`,
+    );
+  }
 
   if (framework === 'next') {
     const requestFile = ['translation.request.ts', 'src/translation.request.ts'].find((name) =>
       existsSync(join(root, name)),
     );
-    const routed = ['app/[locale]', 'src/app/[locale]'].some((path) =>
-      existsSync(join(root, path)),
-    );
+    const routed = localeIsRootParam(root);
+    const nextVersion = await installedVersion(root, manifest, 'next');
+    // next/root-params came with Next.js 16.3.
+    const rootParams = routed && nextVersion !== null && compare(nextVersion, [16, 3]) >= 0;
+    if (routed && !rootParams) {
+      steps.push(
+        `The language is read from a cookie for now. With Next.js 16.3 or later, ${'translation.request.ts'} can read the [locale] folder with next/root-params, which is faster.`,
+      );
+    }
     changes.push(
       requestFile
         ? { path: requestFile, after: null }
-        : { path: 'translation.request.ts', after: requestSource(routed) },
+        : { path: 'translation.request.ts', after: requestSource(rootParams) },
     );
     changes.push(await bundlerConfig(root, 'next', steps));
     const layout = [
@@ -118,7 +130,7 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
       log(`  kept     ${change.path}${change.note ? `  ${change.note}` : ''}`);
     else log(`  ${verb(!exists).padEnd(8)} ${change.path}`);
   }
-  for (const path of localeFiles) {
+  for (const path of setupFile ? [] : localeFiles) {
     if (!existsSync(join(root, path))) log(`  ${verb(true).padEnd(8)} ${path}`);
   }
 
@@ -129,7 +141,7 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
     await withLock(directory, async () => {
       for (const { path, after } of changes)
         if (after !== null) await writeIfChanged(join(root, path), after);
-      await prepareLocales(root, config);
+      if (!setupFile) await prepareLocales(root, config);
     });
   }
 
@@ -139,6 +151,37 @@ export async function initCommand(options: InitOptions): Promise<boolean> {
   if (dryRun) log('Dry run: no file was changed.');
   return true;
 }
+
+const LAYOUT_ENDS = ['tsx', 'ts', 'jsx', 'js'];
+
+/**
+ * True when [locale] is a segment of the root layout, so next/root-params has it. A layout in app/ above
+ * [locale] is the root layout instead, and then [locale] is an ordinary dynamic segment.
+ */
+export function localeIsRootParam(root: string): boolean {
+  return ['app', 'src/app'].some((app) => {
+    const has = (folder: string) =>
+      LAYOUT_ENDS.some((end) => existsSync(join(root, folder, `layout.${end}`)));
+    return !has(app) && has(join(app, '[locale]'));
+  });
+}
+
+/** The installed version of a package, or else the lowest version its range in package.json allows. */
+async function installedVersion(
+  root: string,
+  manifest: Manifest,
+  name: string,
+): Promise<[number, number] | null> {
+  const installed = await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8')
+    .then((text) => (JSON.parse(text) as { version?: string }).version)
+    .catch(() => undefined);
+  const range = installed ?? manifest.dependencies?.[name] ?? manifest.devDependencies?.[name];
+  const found = range?.match(/(\d+)\.(\d+)/);
+  return found ? [Number(found[1]), Number(found[2])] : null;
+}
+
+const compare = (a: readonly [number, number], b: readonly [number, number]): number =>
+  a[0] - b[0] || a[1] - b[1];
 
 type Manifest = {
   readonly dependencies?: Record<string, string>;
@@ -202,54 +245,123 @@ const NEXT_CONFIG = `import { withBlankTranslation } from 'blank-translation/nex
 export default withBlankTranslation({});
 `;
 
-/** `export default config` becomes `export default withBlankTranslation(config)`. Null when there is none. */
+/**
+ * `export default config` becomes `export default withBlankTranslation(config)`. Returns the code as it is
+ * when the exported value already calls withBlankTranslation, and null when there is no value to wrap.
+ */
 export function wrapNextConfig(code: string, file: string): string | null {
-  if (code.includes('withBlankTranslation')) return code;
   const program = parseModule(code, file);
   if (!program) return null;
   const exported = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
   const value = exported?.declaration;
   if (!value || value.type.endsWith('Declaration') || value.start == null || value.end == null)
     return null;
+  const name = importedName(program, 'blank-translation/next', 'withBlankTranslation');
+  if (name && callsTo(value, name)) return code;
   const out = new MagicString(code);
-  out.appendLeft(value.start, 'withBlankTranslation(');
+  out.appendLeft(value.start, `${name ?? 'withBlankTranslation'}(`);
   out.appendLeft(value.end, ')');
-  addImport(out, program, "import { withBlankTranslation } from 'blank-translation/next';");
+  if (!name)
+    addImport(out, program, "import { withBlankTranslation } from 'blank-translation/next';");
   return out.toString();
 }
 
-/** Puts `blankTranslation()` first in the `plugins` array, before the React plugin. Null when there is none. */
+/**
+ * Puts `blankTranslation()` first in the `plugins` of the exported config, before the React plugin.
+ * Returns the code as it is when the plugin is already in that list, and null when the list is not found.
+ */
 export function addVitePlugin(code: string, file: string): string | null {
-  if (code.includes('blank-translation/vite')) return code;
   const program = parseModule(code, file);
-  const plugins = program && findPlugins(program);
+  const plugins = program && exportedPlugins(program);
   if (!program || !plugins || plugins.start == null) return null;
+  const name = importedName(program, 'blank-translation/vite', 'blankTranslation');
+  if (name && plugins.elements.some((element) => element && callsTo(element, name))) return code;
   const out = new MagicString(code);
+  const call = `${name ?? 'blankTranslation'}()`;
   const [first] = plugins.elements;
-  if (first?.start != null) out.appendLeft(first.start, 'blankTranslation(), ');
-  else out.appendLeft(plugins.start + 1, 'blankTranslation()');
-  addImport(out, program, "import { blankTranslation } from 'blank-translation/vite';");
+  if (first?.start != null) out.appendLeft(first.start, `${call}, `);
+  else out.appendLeft(plugins.start + 1, call);
+  if (!name) addImport(out, program, "import { blankTranslation } from 'blank-translation/vite';");
   return out.toString();
 }
 
-function findPlugins(node: t.Node): t.ArrayExpression | null {
-  if (
-    node.type === 'ObjectProperty' &&
-    !node.computed &&
-    ((node.key.type === 'Identifier' && node.key.name === 'plugins') ||
-      (node.key.type === 'StringLiteral' && node.key.value === 'plugins')) &&
-    node.value.type === 'ArrayExpression'
-  ) {
-    return node.value;
+/** The local name of `exported` imported from `source`, such as `bt` in `import { blankTranslation as bt }`. */
+function importedName(program: t.Program, source: string, exported: string): string | null {
+  for (const node of program.body) {
+    if (node.type !== 'ImportDeclaration' || node.source.value !== source) continue;
+    for (const specifier of node.specifiers) {
+      if (specifier.type !== 'ImportSpecifier') continue;
+      const name =
+        specifier.imported.type === 'Identifier'
+          ? specifier.imported.name
+          : specifier.imported.value;
+      if (name === exported) return specifier.local.name;
+    }
   }
+  return null;
+}
+
+/** True when `node` contains a call of the function `name`. */
+function callsTo(node: t.Node, name: string): boolean {
+  if (
+    node.type === 'CallExpression' &&
+    node.callee.type === 'Identifier' &&
+    node.callee.name === name
+  )
+    return true;
   for (const [key, value] of Object.entries(node)) {
     if (key === 'loc' || key.endsWith('Comments')) continue;
     for (const child of Array.isArray(value) ? value : [value]) {
       if (typeof child === 'object' && child !== null && typeof child.type === 'string') {
-        const found = findPlugins(child as t.Node);
-        if (found) return found;
+        if (callsTo(child as t.Node, name)) return true;
       }
     }
+  }
+  return false;
+}
+
+/**
+ * The `plugins` array of the config the file exports: `export default { ... }`, `defineConfig({ ... })`,
+ * `defineConfig(() => ({ ... }))`, or a variable that holds one of those. Only its own `plugins`, not one
+ * nested in an option such as `css.postcss.plugins`.
+ */
+function exportedPlugins(program: t.Program): t.ArrayExpression | null {
+  const exported = program.body.find((node) => node.type === 'ExportDefaultDeclaration');
+  let value: t.Node | null | undefined = exported?.declaration;
+  for (let depth = 0; value && depth < 6; depth++) {
+    if (value.type === 'ObjectExpression') {
+      for (const property of value.properties) {
+        if (property.type !== 'ObjectProperty' || property.computed) continue;
+        const key = property.key;
+        const named =
+          (key.type === 'Identifier' && key.name === 'plugins') ||
+          (key.type === 'StringLiteral' && key.value === 'plugins');
+        if (named) return property.value.type === 'ArrayExpression' ? property.value : null;
+      }
+      return null;
+    }
+    if (value.type === 'CallExpression') value = value.arguments[0];
+    else if (value.type === 'ArrowFunctionExpression' || value.type === 'FunctionExpression') {
+      const body: t.Node = value.body;
+      value =
+        body.type === 'BlockStatement'
+          ? body.body.find((statement) => statement.type === 'ReturnStatement')?.argument
+          : body;
+    } else if (
+      value.type === 'TSAsExpression' ||
+      value.type === 'TSSatisfiesExpression' ||
+      value.type === 'ParenthesizedExpression'
+    ) {
+      value = value.expression;
+    } else if (value.type === 'Identifier') {
+      const name: string = value.name;
+      const declared: t.VariableDeclarator | undefined = program.body
+        .flatMap((node) => (node.type === 'VariableDeclaration' ? node.declarations : []))
+        .find(
+          (declaration) => declaration.id.type === 'Identifier' && declaration.id.name === name,
+        );
+      value = declared?.init;
+    } else return null;
   }
   return null;
 }

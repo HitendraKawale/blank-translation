@@ -62,6 +62,15 @@ export function transform(
   const imports = findImports(program);
   if (!imports) return null;
   const localTypes = findTypes(program);
+  // Types declared inside a block, innermost last. `type Props` in a function hides the file's own.
+  const typeScopes: Map<string, TypeDeclaration>[] = [];
+  const typeNamed = (name: string): TypeDeclaration | undefined => {
+    for (let i = typeScopes.length - 1; i >= 0; i--) {
+      const found = typeScopes[i]?.get(name);
+      if (found) return found;
+    }
+    return localTypes.get(name);
+  };
 
   const out = new MagicString(code);
   const messages: FoundMessage[] = [];
@@ -97,8 +106,42 @@ export function transform(
     }
     if (node.type === 'BlockStatement' || node.type === 'Program')
       scope = withStatements(node.body, scope);
+    // A loop or catch variable hides a translator of the same name, also `props` in `props.t`.
+    const hidden =
+      node.type === 'ForOfStatement' || node.type === 'ForInStatement'
+        ? node.left.type === 'VariableDeclaration'
+          ? node.left.declarations.flatMap((d) => namesIn(d.id))
+          : []
+        : node.type === 'ForStatement' && node.init?.type === 'VariableDeclaration'
+          ? node.init.declarations.flatMap((d) => namesIn(d.id))
+          : node.type === 'CatchClause' && node.param
+            ? namesIn(node.param)
+            : [];
+    if (hidden.length) {
+      const inner = new Set(scope);
+      for (const name of hidden) forget(inner, name);
+      scope = inner;
+    }
+    const types = node.type === 'BlockStatement' ? blockTypes(node.body) : null;
+    if (types) typeScopes.push(types);
     // Children first, so that a `t()` inside an attribute of `<T>` is already rewritten.
-    for (const child of childrenOf(node)) visit(child, scope, isAsync);
+    for (const child of childrenOf(node)) {
+      visit(child, scope, isAsync);
+      // props.t = (text) => text.toUpperCase(): from here on in this block, props.t is not a translator.
+      const key =
+        node.type === 'BlockStatement' || node.type === 'Program' ? memberAssigned(child) : null;
+      if (key) {
+        const next = new Set(scope);
+        const value =
+          child.type === 'ExpressionStatement' && child.expression.type === 'AssignmentExpression'
+            ? child.expression.right
+            : null;
+        if (isTranslator(value, scope)) next.add(key);
+        else next.delete(key);
+        scope = next;
+      }
+    }
+    if (types) typeScopes.pop();
     if (node.type === 'JSXElement' && isNamed(node, imports?.T)) rewriteElement(node);
     if (node.type !== 'CallExpression') return;
     if (isTranslator(node.callee, scope)) rewriteCall(node);
@@ -184,7 +227,7 @@ export function transform(
       }
     };
     const follow = (name: string) => {
-      const declaration = localTypes.get(name);
+      const declaration = typeNamed(name);
       if (!declaration || seen.has(name)) return;
       seen.add(name);
       if (declaration.type === 'TSTypeAliasDeclaration') {
@@ -223,6 +266,8 @@ export function transform(
   ): ReadonlySet<string> {
     const scope = new Set(outer);
     const assign = (target: t.Node, value: t.Node | null | undefined) => {
+      // A property gets its new value in order, while the block is visited. See visit().
+      if (target.type === 'MemberExpression') return;
       if (target.type === 'ArrayPattern') {
         // const [t, user] = await Promise.all([getT(), getUser()])
         const list = value?.type === 'AwaitExpression' ? value.argument : null;
@@ -502,14 +547,19 @@ type TypeDeclaration = t.TSTypeAliasDeclaration | t.TSInterfaceDeclaration;
 
 /** Types and interfaces at the top of the file, by name, so that `{ t }: RowProps` can be followed. */
 function findTypes(program: t.Program): Map<string, TypeDeclaration> {
+  return blockTypes(program.body) ?? new Map();
+}
+
+/** The types and interfaces that a list of statements declares, or null when there are none. */
+function blockTypes(body: readonly t.Node[]): Map<string, TypeDeclaration> | null {
   const types = new Map<string, TypeDeclaration>();
-  for (const statement of program.body) {
+  for (const statement of body) {
     const inner =
       statement.type === 'ExportNamedDeclaration' ? statement.declaration : (statement as t.Node);
     if (inner?.type === 'TSTypeAliasDeclaration' || inner?.type === 'TSInterfaceDeclaration')
       types.set(inner.id.name, inner);
   }
-  return types;
+  return types.size ? types : null;
 }
 
 const annotationOf = (node: t.Node): t.Node | null => {
@@ -519,6 +569,17 @@ const annotationOf = (node: t.Node): t.Node | null => {
 
 const keyName = (key: t.Node): string | null =>
   key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
+
+/** `props.t` for a statement `props.t = value`, else null. */
+function memberAssigned(statement: t.Node): string | null {
+  if (statement.type !== 'ExpressionStatement') return null;
+  const { expression } = statement;
+  if (expression.type !== 'AssignmentExpression') return null;
+  const target = expression.left;
+  if (target.type !== 'MemberExpression' || target.computed) return null;
+  if (target.object.type !== 'Identifier' || target.property.type !== 'Identifier') return null;
+  return `${target.object.name}.${target.property.name}`;
+}
 
 /** Removes a name, and `name.t` with it, when a new value hides it. */
 function forget(scope: Set<string>, name: string): void {

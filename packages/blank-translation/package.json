@@ -1,6 +1,5 @@
 {
   "name": "blank-translation",
-
   "version": "0.3.0",
   "description": "Translate your React app with your own model. The translations are checked files in your repository, with no service to depend on.",
   "keywords": [
@@ -44,7 +43,8 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest run",
-    "typecheck": "tsc && tsc -p tsconfig.runtime.json"
+    "typecheck": "tsc && tsc -p tsconfig.runtime.json",
+    "verify": "tla models/lock.tla.ts"
   },
   "engines": {
     "node": ">=22.18"
@@ -63,6 +63,7 @@
     "publint": "0.3.25",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tla-ts": "0.0.25",
     "tsdown": "0.23.12",
     "typescript": "7.1.2",
     "vite": "8.4.6",

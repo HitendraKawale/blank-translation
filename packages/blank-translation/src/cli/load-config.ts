@@ -49,6 +49,8 @@ let registered = false;
 /**
  * Lets the setup file import `./model` without an extension, `./model.js` for `model.ts`, and aliases from
  * the `paths` of `tsconfig.json`, such as `@/lib/model`. Only files outside of node_modules get this help.
+ * An alias is tried before Node's own lookup, as TypeScript does, so that an installed package with the same
+ * name, or a `#name` that package.json does not define, cannot hide it.
  */
 export function resolveLikeTypeScript(root: string): void {
   if (registered) return;
@@ -56,15 +58,30 @@ export function resolveLikeTypeScript(root: string): void {
   const aliases = readPaths(root);
   registerHooks({
     resolve(specifier, context, nextResolve) {
+      const parent = context.parentURL;
+      const local = parent?.startsWith('file:') === true && !parent.includes('/node_modules/');
+      const alias = local ? bestAlias(specifier, aliases) : undefined;
+      if (alias) {
+        for (const candidate of withExtensions(
+          alias.targets.map((t) => t.replace('*', alias.star)),
+        )) {
+          try {
+            return nextResolve(candidate, context);
+          } catch {}
+        }
+      }
       try {
         return nextResolve(specifier, context);
       } catch (error) {
         const { code } = error as { code?: string };
-        const parent = context.parentURL;
         const missing = code === 'ERR_MODULE_NOT_FOUND' || code === 'ERR_UNSUPPORTED_DIR_IMPORT';
-        if (!missing || !parent?.startsWith('file:') || parent.includes('/node_modules/'))
-          throw error;
-        for (const candidate of candidates(specifier, parent, aliases)) {
+        if (!missing || !local || !parent) throw error;
+        const base = /^\.\.?\//.test(specifier)
+          ? resolve(dirname(fileURLToPath(parent)), specifier)
+          : specifier.startsWith('/')
+            ? specifier
+            : null;
+        for (const candidate of base ? withExtensions([base]) : []) {
           try {
             return nextResolve(candidate, context);
           } catch {}
@@ -75,20 +92,39 @@ export function resolveLikeTypeScript(root: string): void {
   });
 }
 
-type Alias = { readonly prefix: string; readonly suffix: string; readonly targets: string[] };
+type Alias = {
+  readonly pattern: string;
+  readonly prefix: string;
+  readonly suffix: string;
+  readonly wildcard: boolean;
+  readonly targets: string[];
+};
 
-function candidates(specifier: string, parent: string, aliases: readonly Alias[]): string[] {
-  const bases: string[] = [];
-  if (/^\.\.?\//.test(specifier)) bases.push(resolve(dirname(fileURLToPath(parent)), specifier));
-  else if (specifier.startsWith('/')) bases.push(specifier);
-  else {
-    for (const { prefix, suffix, targets } of aliases) {
-      if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) continue;
-      if (specifier.length < prefix.length + suffix.length) continue;
-      const star = specifier.slice(prefix.length, specifier.length - suffix.length);
-      for (const target of targets) bases.push(target.replace('*', star));
-    }
+/**
+ * The one alias that TypeScript would use: a key without `*` that equals the specifier, or else the
+ * wildcard key with the longest part before `*`. The first one wins a tie.
+ */
+export function bestAlias(
+  specifier: string,
+  aliases: readonly Alias[],
+): { targets: readonly string[]; star: string } | undefined {
+  const exact = aliases.find((alias) => !alias.wildcard && alias.pattern === specifier);
+  if (exact) return { targets: exact.targets, star: '' };
+  let best: Alias | undefined;
+  for (const alias of aliases) {
+    if (!alias.wildcard || !specifier.startsWith(alias.prefix) || !specifier.endsWith(alias.suffix))
+      continue;
+    if (specifier.length < alias.prefix.length + alias.suffix.length) continue;
+    if (!best || alias.prefix.length > best.prefix.length) best = alias;
   }
+  if (!best) return undefined;
+  return {
+    targets: best.targets,
+    star: specifier.slice(best.prefix.length, specifier.length - best.suffix.length),
+  };
+}
+
+function withExtensions(bases: readonly string[]): string[] {
   return bases
     .flatMap((base) => [
       base,
@@ -99,7 +135,7 @@ function candidates(specifier: string, parent: string, aliases: readonly Alias[]
 }
 
 /** The `paths` of `tsconfig.json`, following `extends`, as full paths. */
-function readPaths(root: string): Alias[] {
+export function readPaths(root: string): Alias[] {
   let paths: Record<string, string[]> | undefined;
   let pathsBase = root;
   let baseUrl: string | undefined;
@@ -129,10 +165,13 @@ function readPaths(root: string): Alias[] {
   };
   visit(resolve(root, 'tsconfig.json'));
   return Object.entries(paths ?? {}).map(([pattern, targets]) => {
+    const wildcard = pattern.includes('*');
     const [prefix = '', suffix = ''] = pattern.split('*');
     return {
-      prefix,
-      suffix: pattern.includes('*') ? suffix : '',
+      pattern,
+      prefix: wildcard ? prefix : pattern,
+      suffix: wildcard ? suffix : '',
+      wildcard,
       targets: targets.map((target) => resolve(baseUrl ?? pathsBase, target)),
     };
   });

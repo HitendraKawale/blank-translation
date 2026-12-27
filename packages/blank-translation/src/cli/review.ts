@@ -30,7 +30,10 @@ export async function reviewCommand(options: ReviewOptions): Promise<boolean> {
       return true;
     }
 
-    const plan = new Map<string, { accepted: string[]; rejected: string[] }>();
+    const plan = new Map<
+      string,
+      { accepted: Record<string, LocaleEntry>; rejected: Record<string, LocaleEntry> }
+    >();
     const problems: string[] = [];
     const lines: string[] = [];
     const claimed = new Map<string, 'accept' | 'reject'>();
@@ -39,6 +42,11 @@ export async function reviewCommand(options: ReviewOptions): Promise<boolean> {
       ['reject', reject],
     ] as const) {
       for (const key of keys) {
+        // An empty shell variable would otherwise match every key.
+        if (key.trim() === '') {
+          problems.push(`--${flag} got an empty key. Give a key, the start of one, or "all"`);
+          continue;
+        }
         const found = [...waiting].flatMap(([locale, list]) =>
           list
             .filter(({ id }) => key === 'all' || id.startsWith(key))
@@ -69,9 +77,9 @@ export async function reviewCommand(options: ReviewOptions): Promise<boolean> {
             continue;
           }
           claimed.set(`${locale} ${id}`, flag);
-          const change = plan.get(locale) ?? { accepted: [], rejected: [] };
+          const change = plan.get(locale) ?? { accepted: {}, rejected: {} };
           plan.set(locale, change);
-          (flag === 'accept' ? change.accepted : change.rejected).push(id);
+          (flag === 'accept' ? change.accepted : change.rejected)[id] = entry;
           lines.push(
             `  ${flag === 'accept' ? 'approve' : 'reject '}  ${locale} "${id}"  ${entry.target}`,
           );
@@ -89,14 +97,18 @@ export async function reviewCommand(options: ReviewOptions): Promise<boolean> {
       return true;
     }
     for (const [locale, { accepted, rejected }] of plan) {
-      const store = storeFor(options, locale);
-      await store.accept(accepted);
-      await store.remove(rejected);
+      // Only what was checked above. An entry that someone edited since stays as it is.
+      const changed = await storeFor(options, locale).decide(accepted, rejected);
+      for (const id of changed) {
+        log(`  changed  ${locale} "${id}" was edited while review ran, so it was left as it is`);
+      }
+      const approved = Object.keys(accepted).filter((id) => !changed.includes(id)).length;
+      const deleted = Object.keys(rejected).filter((id) => !changed.includes(id)).length;
       const parts = [
-        ...(accepted.length ? [`${accepted.length} approved`] : []),
-        ...(rejected.length ? [`${rejected.length} rejected, translate again to retry`] : []),
+        ...(approved ? [`${approved} approved`] : []),
+        ...(deleted ? [`${deleted} rejected, translate again to retry`] : []),
       ];
-      log(`${locale.padEnd(7)}  ${parts.join(', ')}`);
+      if (parts.length) log(`${locale.padEnd(7)}  ${parts.join(', ')}`);
     }
     return true;
   };
