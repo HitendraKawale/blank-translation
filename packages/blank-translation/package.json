@@ -28,6 +28,7 @@
     ".": "./dist/index.js",
     "./ai-sdk": "./dist/ai-sdk.js",
     "./local": "./dist/local.js",
+    "./editor": "./dist/editor.js",
     "./react": {
       "react-server": "./dist/react-server.js",
       "default": "./dist/react.js"
@@ -45,7 +46,7 @@
     "dev": "tsdown --watch",
     "test": "vitest run",
     "typecheck": "tsc && tsc -p tsconfig.public.json && tsc -p tsconfig.runtime.json",
-    "verify": "tla models/lock.tla.ts && tla models/ladder.tla.ts"
+    "verify": "tla models/lock.tla.ts && tla models/ladder.tla.ts && tla models/editor-save.tla.ts"
   },
   "engines": {
     "node": ">=22.18"

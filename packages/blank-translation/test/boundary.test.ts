@@ -11,6 +11,7 @@ const APP_ENTRIES = [
   'index',
   'ai-sdk',
   'local',
+  'editor',
   'react',
   'react-server',
   'react-provider',

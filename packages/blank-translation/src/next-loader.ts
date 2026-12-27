@@ -39,6 +39,8 @@ export default function loader(this: LoaderContext, code: string): void {
         const entry = Object.hasOwn(entries, id) ? entries[id] : undefined;
         if (entry?.state === 'accepted') targets[locale] = entry.target;
       }
+      // The in-app editor needs the key, and no locale is called "#". Only in development.
+      if (process.env.NODE_ENV === 'development') targets['#'] = id;
       return targets;
     };
     const result = transform(code, file, targetsOf);

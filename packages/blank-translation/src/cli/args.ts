@@ -10,6 +10,7 @@ Commands
   translate   Find new text in your code, translate it and save it in your locale files
   check       Fail when a translation is missing or broken. For CI. Calls no model.
   review      List the translations that wait for a person, and approve or reject them
+  edit        Serve the in-app editor. The plugins start it in development
 
 Run blank-translation <command> --help for the options of a command, or --version.
 
@@ -58,6 +59,17 @@ Options
   --dry-run           Show what would change, and change nothing
   --config <file>     Setup file. Default: translation.ts, also in src
 `,
+  edit: `Usage: blank-translation edit [options]
+
+Serves the editor behind <TranslationEditor /> from blank-translation/editor. The Vite and Next.js
+plugins start it in development, so you rarely run it yourself. Ctrl+C stops it.
+
+Options
+  --locale <locale>   Only this language. Repeat it for more.
+  --port <port>       The port. Default: PORT, or a free one.
+  --attached          Stop when the process that started it closes its input. The plugins use it.
+  --config <file>     Setup file. Default: translation.ts, also in src
+`,
 } as const;
 
 export type Command = keyof typeof COMMANDS;
@@ -71,6 +83,8 @@ const OPTIONS = {
   prune: { type: 'boolean' },
   'dry-run': { type: 'boolean' },
   'local-only': { type: 'boolean' },
+  port: { type: 'string' },
+  attached: { type: 'boolean' },
   config: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -81,6 +95,7 @@ const ALLOWED: Record<Command, readonly string[]> = {
   translate: ['locale', 'prune', 'dry-run', 'local-only', 'config'],
   check: ['locale', 'config'],
   review: ['locale', 'accept', 'reject', 'dry-run', 'config'],
+  edit: ['locale', 'port', 'attached', 'config'],
 };
 
 const read = (args: string[]) => parseArgs({ args, options: OPTIONS, allowPositionals: true });

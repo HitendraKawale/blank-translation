@@ -6,6 +6,7 @@
   "include": [
     "src/index.ts",
     "src/ai-sdk.ts",
+    "src/editor/index.ts",
     "src/vite.ts",
     "src/next.ts",
     "src/next-loader.ts",

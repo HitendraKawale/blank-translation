@@ -95,6 +95,11 @@ export class LocaleFiles extends Context.Service<
       path: string,
       entries: Readonly<Record<string, LocaleEntry>>,
     ) => Effect.Effect<void, LocaleFileError>;
+    /** Replaces entries. A person's edit in the editor wins over the file. Extra fields stay. */
+    readonly set: (
+      path: string,
+      entries: Readonly<Record<string, LocaleEntry>>,
+    ) => Effect.Effect<void, LocaleFileError>;
     readonly accept: (path: string, ids: readonly string[]) => Effect.Effect<void, LocaleFileError>;
     /**
      * Approves and deletes entries that still have the source, target and state the caller checked.
@@ -132,6 +137,7 @@ export class LocaleFiles extends Context.Service<
     return {
       read: (path) => use(path, (store) => store.read()),
       add: (path, entries) => use(path, (store) => store.add(entries)),
+      set: (path, entries) => use(path, (store) => store.set(entries)),
       accept: (path, ids) => use(path, (store) => store.accept(ids)),
       decide: (path, accepted, rejected) => use(path, (store) => store.decide(accepted, rejected)),
       remove: (path, ids) => use(path, (store) => store.remove(ids)),
@@ -168,6 +174,13 @@ export class LocaleFiles extends Context.Service<
         return {
           read,
           add: (path, added) => change(path, (entries) => ({ ...added, ...entries })),
+          set: (path, changed) =>
+            change(path, (entries) => {
+              const next = { ...entries };
+              for (const [id, entry] of Object.entries(changed))
+                next[id] = { ...entries[id], ...entry };
+              return next;
+            }),
           accept: (path, ids) =>
             change(path, (entries) =>
               Object.fromEntries(
