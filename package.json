@@ -12,10 +12,11 @@
     "test": "pnpm -r test",
     "lint": "biome check --error-on-warnings",
     "fix": "biome check --write",
-    "check": "pnpm lint && pnpm --filter blank-translation build && pnpm typecheck && pnpm test",
+    "check": "pnpm lint && pnpm --filter blank-translation build && pnpm typecheck && pnpm test && pnpm --filter blank-translation verify",
     "changeset": "changeset",
     "release": "pnpm check && changeset publish",
-    "test:e2e": "pnpm build && pnpm --filter e2e test:e2e"
+    "test:e2e": "pnpm build && pnpm --filter e2e test:e2e",
+    "test:e2e:webpack": "pnpm --filter blank-translation build && pnpm --filter example-next exec next build --webpack && BUNDLER=webpack pnpm --filter e2e test:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

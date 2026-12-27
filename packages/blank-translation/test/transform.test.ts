@@ -108,11 +108,32 @@ describe('t()', () => {
     expect(messages.map((m) => m.source)).toEqual(['Yes']);
   });
 
+  test('leaves props.t alone when another props hides it', () => {
+    const code = `import { type Translate } from 'blank-translation/react';
+      function A(props: { t: Translate }) {
+        props.t('Yes');
+        [1].map((props) => props.t('No'));
+        const go = (other: { t: Translate }) => { const props = other; return props.t('No'); };
+        return go;
+      }`;
+    expect(transform(code, 'a.tsx')?.messages.map((m) => m.source)).toEqual(['Yes']);
+  });
+
   test.each([
     ['a direct call', "function A() { return useT()('Home'); }"],
     ['a cast', "function A() { const t = useT() as Translate; return t('Home'); }"],
     ['a later value', "function A() { let t; t = useT(); return t('Home'); }"],
     ['a typed helper', "const label = (t: Translate) => t('Home');"],
+    ['a typed prop', "function Row({ t }: { t: Translate }) { return t('Home'); }"],
+    ['a renamed prop', "const Row = ({ t: tr }: Readonly<{ t: Translate }>) => tr('Home');"],
+    [
+      'a prop with a type alias',
+      "type Props = { id: string } & { t: Translate };\nfunction Row({ t }: Props) { return t('Home'); }",
+    ],
+    [
+      'props.t with an interface',
+      "interface Base { t: Translate }\ninterface Props extends Base { id: string }\nfunction Row(props: Props) { return props.t('Home'); }",
+    ],
     ['a trailing comma', "function A() { const t = useT(); return t(\n'Home',\n); }"],
     ['extra brackets', "function A() { const t = useT(); return t(('Home')); }"],
   ])('finds %s', (_, code) => {

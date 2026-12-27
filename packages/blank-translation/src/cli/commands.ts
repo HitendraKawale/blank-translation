@@ -21,7 +21,11 @@ export type CommandOptions = {
   readonly locales?: readonly string[];
   /** Also delete translations whose source text is no longer in the code. */
   readonly prune?: boolean;
+  /** Report what would change, and change nothing. */
+  readonly dryRun?: boolean;
 };
+
+export const REVIEW_HINT = 'Approve or reject the texts to review: npx blank-translation review';
 
 /** Translates what is new. Returns false when a text could not be translated. */
 export async function translateCommand(options: CommandOptions): Promise<boolean> {
@@ -30,38 +34,74 @@ export async function translateCommand(options: CommandOptions): Promise<boolean
   const waiting = targetLocales(options);
   const { messages, warnings } = await scan(root, config.include);
   for (const warning of warnings) log(`warning  ${warning}`);
+  if (options.dryRun) return planTranslation(waiting, messages, options);
   const directory = join(root, config.directory);
   await mkdir(directory, { recursive: true });
 
   return withLock(directory, async () => {
-    // The index imports the file of every language, so each one must exist, also with --locale.
-    for (const locale of targetLocales({ config })) await storeFor(options, locale).add({});
-    await writeIndex(directory, config);
+    await prepareLocales(root, config);
 
     // A few languages at a time. Each one collects its lines, so that the output stays readable.
     let complete = true;
+    let review = false;
     const worker = async () => {
       for (let locale = waiting.shift(); locale; locale = waiting.shift()) {
         const lines: string[] = [];
         const done = await translateLocale(locale, messages, options, (line) => lines.push(line));
-        complete &&= done;
+        complete &&= done.complete;
+        review ||= done.review;
         for (const line of lines) log(line);
       }
     };
     await Promise.all(Array.from({ length: PARALLEL_LOCALES }, worker));
+    if (review) log(REVIEW_HINT);
     return complete;
   });
 }
 
-const storeFor = ({ root, config }: CommandOptions, locale: string): LocaleStore =>
-  new LocaleStore(join(root, config.directory, `${locale}.json`));
+/** `translate --dry-run`: what is new and what is unused, without a model call or a write. */
+async function planTranslation(
+  locales: readonly string[],
+  messages: Scan['messages'],
+  options: CommandOptions,
+): Promise<boolean> {
+  const { log, prune } = options;
+  for (const locale of locales) {
+    const entries = await storeFor(options, locale).read();
+    const missing = [...messages.values()].filter((message) => !Object.hasOwn(entries, message.id));
+    const unused = Object.keys(entries).filter((id) => !messages.has(id));
+    const parts = [
+      missing.length ? `${missing.length} to translate` : 'nothing new',
+      ...(unused.length ? [`${unused.length} unused${prune ? ' to delete' : ''}`] : []),
+    ];
+    log(`${locale.padEnd(7)}  ${parts.join(', ')}`);
+    for (const message of missing) log(`  new      ${message.places[0]}  ${message.source}`);
+    if (prune) for (const id of unused) log(`  delete   "${id}"  ${entries[id]?.source}`);
+  }
+  log('Dry run: no model was called and no file was changed.');
+  return true;
+}
+
+/** The locale file of every language, and the generated index that imports them. */
+export async function prepareLocales(root: string, config: Setup): Promise<void> {
+  const directory = join(root, config.directory);
+  await mkdir(directory, { recursive: true });
+  // The index imports the file of every language, so each one must exist, also with --locale.
+  for (const locale of targetLocales({ config })) await storeFor({ root, config }, locale).add({});
+  await writeIndex(directory, config);
+}
+
+export const storeFor = (
+  { root, config }: Pick<CommandOptions, 'root' | 'config'>,
+  locale: string,
+): LocaleStore => new LocaleStore(join(root, config.directory, `${locale}.json`));
 
 async function translateLocale(
   locale: string,
   messages: Scan['messages'],
   options: CommandOptions,
   log: Log,
-): Promise<boolean> {
+): Promise<{ complete: boolean; review: boolean }> {
   const { config, prune } = options;
   const store = storeFor(options, locale);
   let complete = true;
@@ -103,7 +143,7 @@ async function translateLocale(
     if (result.status === 'failed') log(`         ${result.reason}`);
     for (const issue of result.issues) log(`         ${issue.code}: ${issue.detail}`);
   }
-  return complete;
+  return { complete, review: count('review') > 0 };
 }
 
 /** Fails when a language misses a text or a file has a broken translation. Calls no model. */
@@ -112,6 +152,7 @@ export async function checkCommand(options: CommandOptions): Promise<boolean> {
   const { messages, warnings } = await scan(root, config.include);
   for (const warning of warnings) log(`warning  ${warning}`);
   let passed = true;
+  let review = false;
   for (const locale of targetLocales(options)) {
     const entries = await loadLocaleFile(join(root, config.directory, `${locale}.json`));
     let problems = 0;
@@ -135,15 +176,20 @@ export async function checkCommand(options: CommandOptions): Promise<boolean> {
       for (const issue of issues) log(`           ${issue.code}: ${issue.detail}`);
     }
     if (problems) passed = false;
-    const review = waiting ? `, ${waiting} to review` : '';
+    review ||= waiting > 0;
+    const toReview = waiting ? `, ${waiting} to review` : '';
     log(
-      `${locale.padEnd(7)}  ${problems ? `${problems} problems` : `${messages.size} texts are fine`}${review}`,
+      `${locale.padEnd(7)}  ${problems ? `${problems} problems` : `${messages.size} texts are fine`}${toReview}`,
     );
   }
+  if (review) log(REVIEW_HINT);
   return passed;
 }
 
-function targetLocales({ config, locales }: Pick<CommandOptions, 'config' | 'locales'>): string[] {
+export function targetLocales({
+  config,
+  locales,
+}: Pick<CommandOptions, 'config' | 'locales'>): string[] {
   const targets = config.locales.filter((locale) => locale !== config.sourceLocale);
   if (!locales?.length) return targets;
   for (const locale of locales) {

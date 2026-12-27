@@ -42,7 +42,10 @@ In Polish the link moves to the front of the sentence and the word changes with 
 
 ```sh
 npm install blank-translation ai
+npx blank-translation init --locale pl --locale ja
 ```
+
+`init` does steps 1 and 3 for a Next.js or Vite app. It writes the setup files, adds the plugin to your config and prints what is left, such as the provider in your layout. It never replaces a file that exists, and `--dry-run` shows what it would change. To do the same by hand:
 
 **1. Describe your setup.** Create `translation.ts` next to your `package.json`. Any [AI SDK](https://ai-sdk.dev) model works, and so does [your own function](#use-any-model).
 
@@ -149,7 +152,18 @@ const t = useT();
 
 In async server code, such as `generateMetadata`, use `const t = await getT()` from `blank-translation/server`.
 
-The plugin has to see where `t` comes from. If you pass it to a helper, give the parameter its type: `(t: Translate) => t('Active')`.
+The plugin has to see where `t` comes from. If you pass it to a helper or a component, give it the type `Translate`:
+
+```tsx
+import type { Translate } from 'blank-translation/react';
+
+const label = (t: Translate) => t('Active');
+function Row({ t }: { t: Translate }) {
+  return <button type="button">{t('Delete')}</button>;
+}
+```
+
+`props.t` works too, when the type of `props` is declared in the same file. A `t` that the plugin cannot follow stays in your source language, and the browser console says so.
 
 For text that depends on a value, use `<Select>` inside `<T>`. For a short word with several meanings, tell the model which one you mean:
 
@@ -164,11 +178,11 @@ For text that depends on a value, use `<Select>` inside `<T>`. For a short word 
 
 A model can write a fluent sentence and still drop your link, rename a variable or forget a plural form. Every answer is checked before it is saved, and a rejected one goes back to the model with the reason, twice at most.
 
-| Result     | What happens                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| `accepted` | Saved and shown in your app.                                                                             |
-| `review`   | Saved, but your app shows the source text until you change its `state` to `accepted` in the locale file. |
-| `failed`   | Not saved. The command lists it and exits with an error.                                                 |
+| Result     | What happens                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `accepted` | Saved and shown in your app.                                                                    |
+| `review`   | Saved, but your app shows the source text until you approve it with `blank-translation review`. |
+| `failed`   | Not saved. The command lists it and exits with an error.                                        |
 
 - **Your edits are safe.** The command never changes an entry that already exists.
 - **You pay once.** Only new text is sent to the model.
@@ -176,6 +190,8 @@ A model can write a fluent sentence and still drop your link, rename a variable 
 - **Run `npx blank-translation check` in CI.** It fails when a translation is missing or broken, and it calls no model.
 
 The checks cover structure. They cannot tell you whether the meaning is right.
+
+`npx blank-translation review` lists the texts that wait, each with its key and the reason. Approve one with `--accept <key>`, or delete it with `--reject <key>` so that the next `translate` tries again. The first characters of a key are enough, and `--accept all` approves every text that passes the checks. You can also set `state` to `accepted` in the file yourself.
 
 In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.
 

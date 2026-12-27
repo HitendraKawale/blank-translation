@@ -4,6 +4,7 @@
 pnpm install
 pnpm check      # lint, types, tests and build
 pnpm test:e2e   # both example apps in a browser. First: pnpm --filter e2e exec playwright install chromium
+pnpm test:e2e:webpack  # the Next.js example again, built and served with webpack
 pnpm fix        # format and fix lint
 pnpm changeset  # describe a change that users will notice
 ```
