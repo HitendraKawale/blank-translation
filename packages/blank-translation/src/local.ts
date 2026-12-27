@@ -202,8 +202,10 @@ export async function bySentence(
   let out = '';
   for (const { sentence, space } of sentencesOf(text, locale)) {
     const answer = (await translateOne(sentence)).trim();
-    // Japanese and Chinese put no space after "。", but a line break stays.
-    out += answer + (/[。！？]$/.test(answer) && !space.includes('\n') ? '' : space);
+    // Japanese and Chinese put no space after "。", but a line break stays. From Japanese to English,
+    // the source has no space between its sentences, and "First.Second." needs one.
+    const closed = /[。！？]$/.test(answer);
+    out += answer + (closed && !space.includes('\n') ? '' : space || (closed ? '' : ' '));
   }
   return out.trimEnd();
 }

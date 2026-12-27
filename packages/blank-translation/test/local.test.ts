@@ -264,6 +264,11 @@ describe('bySentence', () => {
     expect(seen).toEqual(['Ask Dr. Lee or J. Smith about No. 5.', 'U.K. law applies.']);
   });
 
+  test('puts a space between sentences from Japanese into English', async () => {
+    const english = async (s: string) => (s.startsWith('最初') ? 'First.' : 'Second.');
+    expect(await bySentence('最初です。次です。', 'ja', english)).toBe('First. Second.');
+  });
+
   test('puts no space after a Japanese full stop', async () => {
     const japanese = async (s: string) =>
       s.startsWith('Pay') ? '支払ってください。' : '確認しました。';
