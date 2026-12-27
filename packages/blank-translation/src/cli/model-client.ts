@@ -103,15 +103,17 @@ export function classify(error: unknown): ModelFatal | ModelRetryable | ModelFai
 export type ModelClientOptions = {
   /** Model calls at the same time, over every language together. */
   readonly permits: number;
-  /** How long one call may take before it is stopped and tried again. */
-  readonly timeout: Duration.Input;
+  /** How long one call may take before it is stopped and tried again. Null: no limit. */
+  readonly timeout: Duration.Input | null;
   /** Extra tries after a rate limit, a server error or a timeout. */
   readonly retries: number;
 };
 
-// A model on this computer: one batch at a time, since parallel calls only share the same CPU. The
-// first call downloads the model, which can take many minutes, and a retry would give the same answer.
-const LOCAL: ModelClientOptions = { permits: 1, timeout: '1 hour', retries: 0 };
+// A model on this computer: one batch at a time, since parallel calls only share the same CPU. No time
+// limit: the first call downloads the model, which can take longer than any limit we could pick, and a
+// stopped call would hand its texts to the hosted model. Ctrl+C still stops it through the signal.
+// A retry would give the same answer.
+const LOCAL: ModelClientOptions = { permits: 1, timeout: null, retries: 0 };
 
 /**
  * Wraps the user's plain async `Model`, or each model of a list. Returns the same plain shape, so the
@@ -130,15 +132,22 @@ export const makeModelClient = Effect.fn('makeModelClient')(function* (
   const lane = Effect.fnUntraced(function* (one: Model) {
     const settings = one.local ? LOCAL : options;
     const permits = yield* Semaphore.make(settings.permits);
-    const call = (request: ModelRequest) =>
-      Effect.tryPromise({
+    const limit = settings.timeout;
+    const call = (request: ModelRequest) => {
+      const attempt = Effect.tryPromise({
         try: (signal) => one({ ...request, signal }),
         catch: classify,
-      }).pipe(
-        Effect.timeout(settings.timeout),
-        Effect.catchTag('TimeoutError', () =>
-          Effect.fail(new ModelRetryable({ message: 'the model did not answer in time' })),
-        ),
+      });
+      const limited =
+        limit === null
+          ? attempt
+          : attempt.pipe(
+              Effect.timeout(limit),
+              Effect.catchTag('TimeoutError', () =>
+                Effect.fail(new ModelRetryable({ message: 'the model did not answer in time' })),
+              ),
+            );
+      return limited.pipe(
         Effect.retry({
           while: (error) => error._tag === 'ModelRetryable',
           schedule: Schedule.jittered(Schedule.exponential('1 second')),
@@ -148,6 +157,7 @@ export const makeModelClient = Effect.fn('makeModelClient')(function* (
           Effect.fail(new ModelFailed({ message: error.message })),
         ),
       );
+    };
     return (request: ModelRequest) =>
       Effect.gen(function* () {
         // After a fatal error, a waiting batch does not call the model at all.
