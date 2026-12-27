@@ -4,6 +4,7 @@ const config: UserConfig = defineConfig({
   entry: {
     index: 'src/index.ts',
     'ai-sdk': 'src/ai-sdk.ts',
+    local: 'src/local.ts',
     react: 'src/react/client.ts',
     'react-server': 'src/react/react-server.ts',
     'react-provider': 'src/react/provider.ts',

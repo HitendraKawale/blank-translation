@@ -1,0 +1,256 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { BlankTranslationError } from './errors.ts';
+import { type Split, splitMessage } from './split.ts';
+import type { Model } from './translate.ts';
+
+/** Translates plain sentences and returns one translation for each, in the same order. */
+export type SentenceTranslator = (
+  sentences: readonly string[],
+  request: { readonly from: string; readonly to: string; readonly signal?: AbortSignal },
+) => Promise<readonly string[]>;
+
+export type SentenceModelOptions = {
+  /** Runs on this computer, so the command sends one batch at a time without a time limit. */
+  readonly local?: boolean;
+};
+
+/**
+ * Makes a `Model` from a translator that only knows plain sentences, such as NLLB or a translation API.
+ * Each message is split into plain sentences and put back together, so the translator never sees
+ * `{count, plural, ...}`.
+ *
+ * It leaves out what a sentence translator would get wrong, for a later model in the list to take:
+ * an element inside the text, an answer that was rejected before, and, when a later model exists,
+ * a label of one or two words, whose meaning depends on its context.
+ */
+export function sentenceModel(
+  translate: SentenceTranslator,
+  { local = false }: SentenceModelOptions = {},
+): Model {
+  const model = async ({
+    from,
+    to,
+    messages,
+    signal,
+    hasFallback,
+  }: Parameters<Model>[0]): Promise<Record<string, string>> => {
+    const plans: { id: string; split: Split & { kind: 'sentences' } }[] = [];
+    for (const message of messages) {
+      // The same sentences would give the same answer again.
+      if (message.rejected) continue;
+      if (hasFallback && isShortLabel(message.source)) continue;
+      let split: Split;
+      try {
+        split = splitMessage(message.source, { from, to });
+      } catch {
+        continue;
+      }
+      if (split.kind === 'sentences') plans.push({ id: message.id, split });
+    }
+    const unique = [...new Set(plans.flatMap(({ split }) => split.sentences))];
+    if (!unique.length) return {};
+    const translated = await translate(unique, { from, to, ...(signal ? { signal } : {}) });
+    if (translated.length !== unique.length) {
+      throw new Error(`the translator gave ${translated.length} sentences for ${unique.length}`);
+    }
+    const byText = new Map(unique.map((text, index) => [text, translated[index] ?? '']));
+    const answers: Record<string, string> = {};
+    for (const { id, split } of plans) {
+      answers[id] = split.join(split.sentences.map((text) => byText.get(text) ?? ''));
+    }
+    return answers;
+  };
+  return Object.assign(model, { local });
+}
+
+/** "Receive" or "Search messages": a translation model picks a sense without seeing the context. */
+function isShortLabel(source: string): boolean {
+  if (/[{<]/.test(source)) return false;
+  return (source.match(/\p{L}+/gu) ?? []).length <= 2;
+}
+
+export type LocalModelOptions = {
+  /**
+   * `nllb` (default): NLLB-200 distilled 600M, one model of about 900 MB for 200 languages. Its licence,
+   * CC-BY-NC 4.0, does not allow commercial use. `opus-mt`: one model of about 100 MB per language
+   * pair, under CC-BY 4.0, for fewer languages.
+   */
+  readonly engine?: 'nllb' | 'opus-mt';
+  /** Folder for the downloaded models. Default: `blank-translation/models` in your cache folder. */
+  readonly cacheDir?: string;
+  /** NLLB codes for languages missing from the built-in list, such as `{ fy: 'fry_Latn' }`. */
+  readonly languages?: Readonly<Record<string, string>>;
+  /** Receives the licence notice and download messages. Default: printed to stderr. */
+  readonly onNotice?: (message: string) => void;
+};
+
+type Transformers = typeof import('@huggingface/transformers');
+type Pipeline = (
+  texts: string[],
+  options?: Record<string, unknown>,
+) => Promise<{ translation_text: string }[]>;
+
+const NLLB_MODEL = 'Xenova/nllb-200-distilled-600M';
+const NLLB_LICENCE =
+  'NLLB-200 is licensed CC-BY-NC 4.0: its translations may not be used commercially. ' +
+  "For a commercial app, use localModel({ engine: 'opus-mt' }) or a hosted model.";
+// Sentences per call. Smaller groups let an interrupted run stop sooner.
+const GROUP = 8;
+
+/**
+ * Translates on this computer, with no API key and no cost. Needs `@huggingface/transformers`.
+ * Put a hosted model after it to take what it cannot do: `model: [localModel(), aiSdk('...')]`.
+ */
+export function localModel(options: LocalModelOptions = {}): Model {
+  const { engine = 'nllb', languages = {} } = options;
+  const notice = options.onNotice ?? ((message: string) => process.stderr.write(`${message}\n`));
+  const cacheDir = options.cacheDir ?? defaultCacheDir();
+  const pipelines = new Map<string, Promise<Pipeline>>();
+  let library: Promise<Transformers> | undefined;
+  let queue: Promise<unknown> = Promise.resolve();
+  const told = new Set<string>();
+  const tell = (message: string) => {
+    if (told.has(message)) return;
+    told.add(message);
+    notice(message);
+  };
+
+  const load = (name: string): Promise<Pipeline> => {
+    let found = pipelines.get(name);
+    if (!found) {
+      library ??= importTransformers();
+      found = library.then(async ({ env, pipeline }) => {
+        env.cacheDir = cacheDir;
+        const loaded = await pipeline('translation', name, {
+          dtype: 'q8',
+          device: 'cpu',
+          progress_callback: (event: { status?: string }) => {
+            if (event.status === 'download') {
+              tell(`Downloading ${name} to ${cacheDir}. This happens once.`);
+            }
+          },
+        });
+        return loaded as unknown as Pipeline;
+      });
+      // A failed download is tried again on the next call, not remembered.
+      found.catch(() => pipelines.delete(name));
+      pipelines.set(name, found);
+    }
+    return found;
+  };
+
+  const translate: SentenceTranslator = (sentences, { from, to, signal }) => {
+    let name: string;
+    let settings: Record<string, unknown> = {};
+    if (engine === 'nllb') {
+      tell(NLLB_LICENCE);
+      const source = nllbCode(from, languages);
+      const target = nllbCode(to, languages);
+      if (!source || !target) {
+        const missing = source ? to : from;
+        throw new Error(
+          `NLLB has no code for "${missing}". Add one: localModel({ languages: { '${missing}': 'xxx_Latn' } })`,
+        );
+      }
+      name = NLLB_MODEL;
+      settings = { src_lang: source, tgt_lang: target };
+    } else {
+      name = `Xenova/opus-mt-${opusCode(from)}-${opusCode(to)}`;
+    }
+    // One model at a time: a second one in parallel would only share the same CPU.
+    const run = queue.then(async () => {
+      const translator = await load(name).catch((error: unknown) => {
+        if (error instanceof BlankTranslationError) throw error;
+        throw new Error(
+          engine === 'opus-mt'
+            ? `Opus-MT has no model from ${from} to ${to}, or it could not be downloaded: ${describe(error)}`
+            : `the NLLB model could not be loaded: ${describe(error)}`,
+        );
+      });
+      const out: string[] = [];
+      for (let i = 0; i < sentences.length; i += GROUP) {
+        signal?.throwIfAborted();
+        const group = sentences.slice(i, i + GROUP);
+        const results = await translator(group, settings);
+        out.push(...results.map((result) => result.translation_text));
+      }
+      return out;
+    });
+    queue = run.catch(() => undefined);
+    return run;
+  };
+
+  return sentenceModel(translate, { local: true });
+}
+
+async function importTransformers(): Promise<Transformers> {
+  try {
+    return await import('@huggingface/transformers');
+  } catch {
+    throw new BlankTranslationError(
+      'missing-dependency',
+      'Local translation needs @huggingface/transformers. Install it: npm install -D @huggingface/transformers',
+    );
+  }
+}
+
+function defaultCacheDir(): string {
+  const base =
+    process.env.XDG_CACHE_HOME ??
+    (process.platform === 'win32'
+      ? (process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'))
+      : process.platform === 'darwin'
+        ? join(homedir(), 'Library', 'Caches')
+        : join(homedir(), '.cache'));
+  return join(base, 'blank-translation', 'models');
+}
+
+const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+// FLORES-200 codes that NLLB uses, by BCP 47 language. Each code ends with its script.
+// biome-ignore format: a table reads better in rows
+const NLLB: Readonly<Record<string, string>> = {
+  af: 'afr_Latn', am: 'amh_Ethi', ar: 'arb_Arab', as: 'asm_Beng', az: 'azj_Latn', be: 'bel_Cyrl',
+  bg: 'bul_Cyrl', bn: 'ben_Beng', bs: 'bos_Latn', ca: 'cat_Latn', cs: 'ces_Latn', cy: 'cym_Latn',
+  da: 'dan_Latn', de: 'deu_Latn', el: 'ell_Grek', en: 'eng_Latn', eo: 'epo_Latn', es: 'spa_Latn',
+  et: 'est_Latn', eu: 'eus_Latn', fa: 'pes_Arab', fi: 'fin_Latn', fil: 'tgl_Latn', fr: 'fra_Latn',
+  ga: 'gle_Latn', gl: 'glg_Latn', gu: 'guj_Gujr', ha: 'hau_Latn', he: 'heb_Hebr', hi: 'hin_Deva',
+  hr: 'hrv_Latn', hu: 'hun_Latn', hy: 'hye_Armn', id: 'ind_Latn', ig: 'ibo_Latn', is: 'isl_Latn',
+  it: 'ita_Latn', ja: 'jpn_Jpan', jv: 'jav_Latn', ka: 'kat_Geor', kk: 'kaz_Cyrl', km: 'khm_Khmr',
+  kn: 'kan_Knda', ko: 'kor_Hang', ky: 'kir_Cyrl', lo: 'lao_Laoo', lt: 'lit_Latn', lv: 'lvs_Latn',
+  mk: 'mkd_Cyrl', ml: 'mal_Mlym', mn: 'khk_Cyrl', mr: 'mar_Deva', ms: 'zsm_Latn', mt: 'mlt_Latn',
+  my: 'mya_Mymr', nb: 'nob_Latn', ne: 'npi_Deva', nl: 'nld_Latn', nn: 'nno_Latn', no: 'nob_Latn',
+  pa: 'pan_Guru', pl: 'pol_Latn', ps: 'pbt_Arab', pt: 'por_Latn', ro: 'ron_Latn', ru: 'rus_Cyrl',
+  si: 'sin_Sinh', sk: 'slk_Latn', sl: 'slv_Latn', so: 'som_Latn', sq: 'als_Latn', sr: 'srp_Cyrl',
+  sv: 'swe_Latn', sw: 'swh_Latn', ta: 'tam_Taml', te: 'tel_Telu', tg: 'tgk_Cyrl', th: 'tha_Thai',
+  tl: 'tgl_Latn', tr: 'tur_Latn', uk: 'ukr_Cyrl', ur: 'urd_Arab', uz: 'uzn_Latn', vi: 'vie_Latn',
+  xh: 'xho_Latn', yo: 'yor_Latn', zh: 'zho_Hans', 'zh-Hant': 'zho_Hant', zu: 'zul_Latn',
+};
+// Intl names the scripts of Japanese and Korean as mixtures. NLLB names them by their main script.
+const SAME_SCRIPT: Readonly<Record<string, string>> = { Kore: 'Hang' };
+
+/** The NLLB code for a locale, only when its script matches: "sr-Latn" has none, because NLLB's Serbian is Cyrillic. */
+export function nllbCode(
+  locale: string,
+  extra: Readonly<Record<string, string>> = {},
+): string | undefined {
+  let tag: Intl.Locale;
+  try {
+    tag = new Intl.Locale(locale);
+  } catch {
+    return undefined;
+  }
+  if (extra[locale]) return extra[locale];
+  const full = tag.maximize();
+  const script = full.script ? (SAME_SCRIPT[full.script] ?? full.script) : undefined;
+  const code = NLLB[`${tag.language}-${full.script}`] ?? NLLB[tag.language];
+  if (!code || (script && !code.endsWith(`_${script}`))) return undefined;
+  return code;
+}
+
+/** Opus-MT model names use ISO 639-1 codes, except "jap" for Japanese. */
+function opusCode(locale: string): string {
+  const language = new Intl.Locale(locale).language;
+  return language === 'ja' ? 'jap' : language;
+}

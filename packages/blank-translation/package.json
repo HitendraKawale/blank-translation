@@ -27,6 +27,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./ai-sdk": "./dist/ai-sdk.js",
+    "./local": "./dist/local.js",
     "./react": {
       "react-server": "./dist/react-server.js",
       "default": "./dist/react.js"
@@ -55,6 +56,7 @@
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",
     "@effect/vitest": "4.2.2",
+    "@huggingface/transformers": "4.3.2",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -75,12 +77,16 @@
     "blank-translation": "./dist/cli.js"
   },
   "peerDependencies": {
+    "@huggingface/transformers": ">=4",
     "ai": ">=7",
     "next": ">=16",
     "react": ">=19",
     "vite": ">=7"
   },
   "peerDependenciesMeta": {
+    "@huggingface/transformers": {
+      "optional": true
+    },
     "ai": {
       "optional": true
     },

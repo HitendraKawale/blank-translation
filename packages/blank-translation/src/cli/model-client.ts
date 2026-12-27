@@ -42,6 +42,8 @@ function unwrap(error: unknown): ErrorFields {
 
 /** Errors that no retry can fix: every other call would fail the same way. */
 const FATAL_NAMES = new Set([
+  // Thrown on purpose, such as a missing package for local translation.
+  'BlankTranslationError',
   'GatewayAuthenticationError',
   'GatewayForbiddenError',
   'GatewayAccessPolicyDeniedError',
@@ -107,61 +109,76 @@ export type ModelClientOptions = {
   readonly retries: number;
 };
 
+// A model on this computer: one batch at a time, since parallel calls only share the same CPU. The
+// first call downloads the model, which can take many minutes, and a retry would give the same answer.
+const LOCAL: ModelClientOptions = { permits: 1, timeout: '1 hour', retries: 0 };
+
 /**
- * Wraps the user's plain async `Model`. Returns the same plain `Model` shape, so the translation loop in
- * translate.ts stays plain code that also runs in Workers, and `fatal`, which completes on the first error
- * that makes every other call pointless.
+ * Wraps the user's plain async `Model`, or each model of a list. Returns the same plain shape, so the
+ * translation loop in translate.ts stays plain code that also runs in Workers, and `fatal`, which
+ * completes on the first error that makes every other call pointless.
  */
 export const makeModelClient = Effect.fn('makeModelClient')(function* (
-  model: Model,
+  model: Model | readonly Model[],
   options: ModelClientOptions,
 ) {
-  const permits = yield* Semaphore.make(options.permits);
+  const models: readonly Model[] = Array.isArray(model) ? model : [model];
   const fatal = yield* Deferred.make<never, ModelFatal>();
   // Stops the calls that are still running when one of them finds a fatal error.
   const stopAll = new AbortController();
 
-  const call = (request: ModelRequest) =>
-    Effect.tryPromise({
-      try: (signal) => model({ ...request, signal }),
-      catch: classify,
-    }).pipe(
-      Effect.timeout(options.timeout),
-      Effect.catchTag('TimeoutError', () =>
-        Effect.fail(new ModelRetryable({ message: 'the model did not answer in time' })),
-      ),
-      Effect.retry({
-        while: (error) => error._tag === 'ModelRetryable',
-        schedule: Schedule.jittered(Schedule.exponential('1 second')),
-        times: options.retries,
-      }),
-      Effect.catchTag('ModelRetryable', (error) =>
-        Effect.fail(new ModelFailed({ message: error.message })),
-      ),
-    );
+  const lane = Effect.fnUntraced(function* (one: Model) {
+    const settings = one.local ? LOCAL : options;
+    const permits = yield* Semaphore.make(settings.permits);
+    const call = (request: ModelRequest) =>
+      Effect.tryPromise({
+        try: (signal) => one({ ...request, signal }),
+        catch: classify,
+      }).pipe(
+        Effect.timeout(settings.timeout),
+        Effect.catchTag('TimeoutError', () =>
+          Effect.fail(new ModelRetryable({ message: 'the model did not answer in time' })),
+        ),
+        Effect.retry({
+          while: (error) => error._tag === 'ModelRetryable',
+          schedule: Schedule.jittered(Schedule.exponential('1 second')),
+          times: settings.retries,
+        }),
+        Effect.catchTag('ModelRetryable', (error) =>
+          Effect.fail(new ModelFailed({ message: error.message })),
+        ),
+      );
+    return (request: ModelRequest) =>
+      Effect.gen(function* () {
+        // After a fatal error, a waiting batch does not call the model at all.
+        if (yield* Deferred.isDone(fatal)) return yield* Deferred.await(fatal);
+        return yield* call(request);
+      }).pipe(
+        Semaphore.withPermit(permits),
+        Effect.tapError((error) =>
+          error._tag === 'ModelFatal'
+            ? Effect.andThen(
+                Deferred.fail(fatal, error),
+                Effect.sync(() => stopAll.abort()),
+              )
+            : Effect.void,
+        ),
+      );
+  });
+  const lanes = yield* Effect.forEach(models, lane);
 
-  const translate = (request: ModelRequest) =>
-    Effect.gen(function* () {
-      // After a fatal error, a waiting batch does not call the model at all.
-      if (yield* Deferred.isDone(fatal)) return yield* Deferred.await(fatal);
-      return yield* call(request);
-    }).pipe(
-      Semaphore.withPermit(permits),
-      Effect.tapError((error) =>
-        error._tag === 'ModelFatal'
-          ? Effect.andThen(
-              Deferred.fail(fatal, error),
-              Effect.sync(() => stopAll.abort()),
-            )
-          : Effect.void,
-      ),
-    );
+  /** The first model's calls, as an Effect. */
+  const translate = (request: ModelRequest) => (lanes[0] ?? (() => Effect.succeed({})))(request);
 
-  /** The plain `Model` for translate.ts. `signal` ends every call when the command is interrupted. */
-  const asModel =
-    (signal: AbortSignal): Model =>
-    (request) =>
-      Effect.runPromise(translate(request), { signal: AbortSignal.any([signal, stopAll.signal]) });
+  /** The plain models for translate.ts. `signal` ends every call when the command is interrupted. */
+  const asModel = (signal: AbortSignal): Model | Model[] => {
+    const plain = lanes.map(
+      (run): Model =>
+        (request) =>
+          Effect.runPromise(run(request), { signal: AbortSignal.any([signal, stopAll.signal]) }),
+    );
+    return plain.length === 1 && plain[0] ? plain[0] : plain;
+  };
 
   return { asModel, fatal, translate };
 });

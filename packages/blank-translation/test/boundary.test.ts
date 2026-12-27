@@ -10,6 +10,7 @@ const dist = join(import.meta.dirname, '../dist');
 const APP_ENTRIES = [
   'index',
   'ai-sdk',
+  'local',
   'react',
   'react-server',
   'react-provider',

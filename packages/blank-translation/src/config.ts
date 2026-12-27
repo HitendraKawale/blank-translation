@@ -12,8 +12,12 @@ export type Config<Locale extends string> = {
   readonly sourceLocale: NoInfer<Locale>;
   /** Every language of your app, including the source language, as BCP 47 tags. */
   readonly locales: readonly Locale[];
-  /** `aiSdk(...)` from `blank-translation/ai-sdk`, or your own function. */
-  readonly model: Model;
+  /**
+   * `aiSdk(...)` from `blank-translation/ai-sdk`, `localModel()` from `blank-translation/local`, or
+   * your own function. Give a list to try them in order: `[localModel(), aiSdk('...')]` translates
+   * what it can on this computer and sends the rest to the hosted model.
+   */
+  readonly model: Model | readonly Model[];
   /** Style rules for the model: tone, formality, words to keep in English. */
   readonly instructions?: string;
   /** Folder for the translation files. Default: `locales`. */
@@ -29,7 +33,7 @@ export type BlankTranslation<Locale extends string> = {
   readonly locales: readonly Locale[];
   readonly directory: string;
   readonly include: readonly string[];
-  readonly model: Model;
+  readonly model: Model | readonly Model[];
   readonly instructions?: string;
   readonly concurrency?: number;
   /** Translates messages from your source language and checks every answer. */
@@ -52,8 +56,9 @@ export function blankTranslation<const Locale extends string>(
   if (!locales.includes(sourceLocale))
     fail(`locales must include the source locale "${sourceLocale}"`);
   if (new Set(locales).size !== locales.length) fail('locales has the same locale twice');
-  if (typeof model !== 'function')
-    fail('model must be a function, such as aiSdk("provider/model")');
+  const models: readonly unknown[] = Array.isArray(model) ? model : [model];
+  if (models.length === 0 || models.some((m) => typeof m !== 'function'))
+    fail('model must be a function, such as aiSdk("provider/model"), or a list of them');
   if (concurrency !== undefined && !(Number.isInteger(concurrency) && concurrency > 0))
     fail('concurrency must be a whole number above 0');
   for (const locale of locales) {

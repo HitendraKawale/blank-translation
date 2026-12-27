@@ -1,6 +1,7 @@
 export type ErrorCode =
   | 'invalid-config'
   | 'invalid-message'
+  | 'missing-dependency'
   | 'missing-locales'
   | 'missing-plugin'
   | 'missing-request-file'
