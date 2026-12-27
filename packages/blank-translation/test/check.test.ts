@@ -485,3 +485,25 @@ describe('checkTranslation keeps addresses, links and long numbers', () => {
     ]);
   });
 });
+
+describe('checkTranslation keeps numbers with a decimal part', () => {
+  test.each<[string, string, string, string, Verdict]>([
+    [
+      'written with a comma',
+      'A fee of 1.5% per month',
+      'Eine Gebühr von 1,5 % pro Monat',
+      'de',
+      'accept',
+    ],
+    ['changed', 'A fee of 1.5% per month', 'प्रति माह 1.1% का शुल्क', 'hi', 'reject'],
+    [
+      'a version is not a decimal',
+      'Update to v1.2.3 now',
+      'Jetzt auf v1.2.3 aktualisieren',
+      'de',
+      'accept',
+    ],
+  ])('%s', (_, source, target, locale, expected) => {
+    expect(checkTranslation({ source, target, locale }).verdict).toBe(expected);
+  });
+});

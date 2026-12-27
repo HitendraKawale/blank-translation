@@ -169,8 +169,8 @@ function checkText(from: Side, to: Side, report: Report): void {
   for (const address of from.text.match(EMAIL) ?? []) {
     if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address);
   }
-  const numbers = new Set(longNumbers(to.text));
-  for (const number of longNumbers(from.text)) {
+  const numbers = new Set(exactNumbers(to.text));
+  for (const number of exactNumbers(from.text)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number);
   }
   const before = longest(from.variants);
@@ -185,16 +185,20 @@ function checkText(from: Side, to: Side, report: Report): void {
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 
 /**
- * Numbers of four digits or more, such as a year, an IBAN, an order number or a one-time code, in
- * ASCII digits. A model may write them in the target's digits or group them differently, so
- * "١٠٬٠٠٠", "10.000" and "10 000" are all 10000, but a digit it drops or repeats is caught. A date
- * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
+ * Numbers that no translation writes in words: four digits or more, such as a year, an IBAN, an
+ * order number or a one-time code, and numbers with a decimal part, such as a rate of 1.5%. They are
+ * in ASCII digits. A model may write them in the target's digits or group them differently, so
+ * "١٠٬٠٠٠", "10.000" and "10 000" are all 10000 and "1,5" is 1.5, but a digit it drops or changes
+ * is caught. A date may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
  */
-function longNumbers(text: string): string[] {
+function exactNumbers(text: string): string[] {
   const ascii = toAscii(text);
   // Thousands ("1,000,000") and groups split by spaces ("DE89 3704 0044") are one number.
   const joined = ascii.replace(/(\d)(?:[.,'’٬](?=\d{3}(?!\d))|[ \u00a0\u202f](?=\d))/g, '$1');
-  return (joined.match(/\d+/g) ?? []).filter((n) => n.length >= 4);
+  const long = (joined.match(/\d+/g) ?? []).filter((n) => n.length >= 4);
+  // Not a part of "31.12.2025" or "v1.2.3", whose parts are the long numbers or a version.
+  const decimal = /(?<![\d.,٫])(\d+)[.,٫](\d+)(?![.,٫]?\d)/g;
+  return [...long, ...[...joined.matchAll(decimal)].map(([, whole, part]) => `${whole}.${part}`)];
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */
