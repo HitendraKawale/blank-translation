@@ -1,4 +1,5 @@
 import { generateText, jsonSchema, type LanguageModel, Output } from 'ai';
+import { formsInOrder } from './check/plural.ts';
 import type { Model, ModelMessage } from './translate.ts';
 
 const RULES = `You translate the text of a software interface. Write what a native speaker would expect to see in a well made app. Use the context to choose the right sense of a word. Do not explain, and do not add or leave out information.
@@ -44,7 +45,7 @@ export function aiSdk(model: LanguageModel): Model {
       prompt: JSON.stringify({
         from: describe(from),
         to: describe(to),
-        pluralForms: new Intl.PluralRules(to).resolvedOptions().pluralCategories,
+        pluralForms: formsInOrder(new Intl.PluralRules(to)),
         messages: [...names].map(([name, message]) => toPrompt(name, message)),
       }),
     });
