@@ -1,5 +1,6 @@
 import { BlankTranslationError } from '../errors.ts';
 import { type ChoiceKind, type MessageNode, parseMessage } from '../message.ts';
+import { toAscii } from '../split.ts';
 import { checkMeaning } from './meaning.ts';
 import { pluralForms } from './plural.ts';
 import { listVariants, type Variant } from './variants.ts';
@@ -13,6 +14,7 @@ export type IssueCode =
   | 'control-character'
   | 'unbalanced-direction'
   | 'new-url'
+  | 'value-lost'
   | 'unchanged'
   | 'untranslated'
   | 'wrong-script'
@@ -159,6 +161,18 @@ function checkText(from: Side, to: Side, report: Report): void {
   for (const url of to.text.match(URL_PATTERN) ?? []) {
     if (!from.text.includes(url)) report('review', 'new-url', url);
   }
+  // A link can point to a page in the reader's language, so a person decides.
+  for (const url of from.text.match(URL_PATTERN) ?? []) {
+    if (!to.text.includes(url)) report('review', 'value-lost', url);
+  }
+  const addresses = new Set((to.text.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
+  for (const address of from.text.match(EMAIL) ?? []) {
+    if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address);
+  }
+  const numbers = new Set(longNumbers(to.text));
+  for (const number of longNumbers(from.text)) {
+    if (!numbers.has(number)) report('reject', 'value-lost', number);
+  }
   const before = longest(from.variants);
   const after = longest(to.variants);
   // German can be three times as long as English. Five times is a model that did not stop.
@@ -166,6 +180,21 @@ function checkText(from: Side, to: Side, report: Report): void {
     const severity = after > before * 5 ? 'reject' : 'review';
     report(severity, 'too-long', `${after} characters from ${before}`);
   }
+}
+
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+
+/**
+ * Numbers of four digits or more, such as a year, an IBAN, an order number or a one-time code, in
+ * ASCII digits. A model may write them in the target's digits or group them differently, so
+ * "١٠٬٠٠٠", "10.000" and "10 000" are all 10000, but a digit it drops or repeats is caught. A date
+ * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
+ */
+function longNumbers(text: string): string[] {
+  const ascii = toAscii(text);
+  // Thousands ("1,000,000") and groups split by spaces ("DE89 3704 0044") are one number.
+  const joined = ascii.replace(/(\d)(?:[.,'’٬](?=\d{3}(?!\d))|[ \u00a0\u202f](?=\d))/g, '$1');
+  return (joined.match(/\d+/g) ?? []).filter((n) => n.length >= 4);
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */

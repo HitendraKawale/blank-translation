@@ -168,7 +168,7 @@ function numbersIn(nodes: readonly MessageNode[], found = new Set<number>()): Se
 }
 
 /** Unicode decimal digits as 0 to 9. Each digit is in a run of ten that starts at its zero. */
-function toAscii(text: string): string {
+export function toAscii(text: string): string {
   return [...text]
     .map((char) => {
       if (!/\p{Nd}/u.test(char)) return char;

@@ -409,3 +409,79 @@ describe('checkTranslation finds answers that are not a translation', () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 });
+
+describe('checkTranslation keeps addresses, links and long numbers', () => {
+  const verdict = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale });
+
+  test.each<[string, string, string, string, Verdict]>([
+    [
+      'email kept',
+      'Write to billing@acme.example.',
+      'Écrivez à billing@acme.example.',
+      'fr',
+      'accept',
+    ],
+    [
+      'email changed',
+      'Write to billing@acme.example.',
+      'Escriba a billing@acme.ejemplo.',
+      'es',
+      'reject',
+    ],
+    [
+      'email user changed',
+      'Write to billing@acme.example.',
+      'Écrivez à facturation@acme.example.',
+      'fr',
+      'reject',
+    ],
+    [
+      'IBAN kept',
+      'Bank account IBAN: DE89 3704 0044 0532 0130 00',
+      '银行账户 IBAN：DE89 3704 0044 0532 0130 00',
+      'zh',
+      'accept',
+    ],
+    [
+      'IBAN with a group repeated',
+      'Bank account IBAN: DE89 3704 0044 0532 0130 00',
+      '银行账户 IBAN：DE89 3704 0044 0044 0532 0130 00',
+      'zh',
+      'reject',
+    ],
+    ['code shortened', 'Your code is 481302.', 'आपका कोड 4813 है।', 'hi', 'reject'],
+    ['code in Arabic digits', 'Your code is 481302.', 'رمزك هو ٤٨١٣٠٢.', 'ar', 'accept'],
+    ['thousands regrouped', 'Up to 10,000 requests', 'Bis zu 10.000 Anfragen', 'de', 'accept'],
+    [
+      'thousands with spaces',
+      'Up to 10,000 requests',
+      "Jusqu'à 10\u202f000 requêtes",
+      'fr',
+      'accept',
+    ],
+    ['date reordered', 'Due 12/31/2025', 'Fällig am 31.12.2025', 'de', 'accept'],
+    [
+      'short numbers may be words',
+      'Pay within 30 days',
+      'Zahlen Sie innerhalb von dreißig Tagen',
+      'de',
+      'accept',
+    ],
+    [
+      'link changed',
+      'See https://acme.example/help',
+      'Siehe https://acme.example/hilfe',
+      'de',
+      'review',
+    ],
+  ])('%s', (_, source, target, locale, expected) => {
+    expect(verdict(source, target, locale).verdict).toBe(expected);
+  });
+
+  test('names what changed', () => {
+    expect(verdict('Your code is 481302.', 'Ihr Code ist 4813.', 'de').issues).toEqual([
+      { severity: 'reject', code: 'value-lost', detail: '481302' },
+    ]);
+  });
+});

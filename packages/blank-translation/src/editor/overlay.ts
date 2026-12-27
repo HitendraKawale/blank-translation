@@ -32,6 +32,7 @@ const ISSUES: Record<string, string> = {
   'context-leaked': 'context copied in',
   repetition: 'words repeat',
   'too-long': 'much longer than the source',
+  'value-lost': 'a link, address or number changed',
   'no-context': 'translated without context',
   'choice-lost': 'a plural or select is missing',
   'case-missing': 'a case is missing',
