@@ -81,11 +81,33 @@ describe('translateInBuild', () => {
   });
 
   test('a worker of the same build skips it', async () => {
-    process.env.BLANK_TRANSLATION_BUILD = '1';
+    // What a Next.js worker inherits from the process that started the build for this app.
+    process.env.BLANK_TRANSLATION_BUILD = root;
     const command = await script("console.log('should not run');");
     const lines: string[] = [];
     await translateInBuild({ root, log: (l) => lines.push(l), command });
     expect(lines).toEqual([]);
+  });
+
+  test('a second app in the same process is not skipped', async () => {
+    const other = await mkdtemp(join(tmpdir(), 'bt-build-other-'));
+    try {
+      const command = await script("console.log('translated');");
+      const lines: string[] = [];
+      await translateInBuild({ root, log: (l) => lines.push(l), command });
+      await translateInBuild({ root: other, log: (l) => lines.push(l), command });
+      expect(lines).toEqual(['blank-translation  translated', 'blank-translation  translated']);
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
+  });
+
+  test('a later build of the same app translates again', async () => {
+    const command = await script("console.log('translated');");
+    const lines: string[] = [];
+    await translateInBuild({ root, log: (l) => lines.push(l), command });
+    await translateInBuild({ root, log: (l) => lines.push(l), command });
+    expect(lines).toHaveLength(2);
   });
 });
 

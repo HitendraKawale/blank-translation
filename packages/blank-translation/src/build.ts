@@ -17,8 +17,11 @@ type Options = BuildTranslation & {
 export const NO_LOCAL_MODEL =
   'No model in the setup file runs on this computer, so nothing was translated.';
 
-// A Next.js build loads next.config again in its workers. They inherit this, and skip the run.
+// A Next.js build loads next.config again in its workers. They inherit this variable, set to the app's
+// folder, and skip the run for that app. The process that set it remembers so in `own`, so that it can
+// translate again in a later build, and another app in the same process is not skipped.
 const STARTED = 'BLANK_TRANSLATION_BUILD';
+const own = new Set<string>();
 const running = new Map<string, Promise<void>>();
 
 /**
@@ -28,11 +31,13 @@ const running = new Map<string, Promise<void>>();
  * done. The build never fails because of it. `blank-translation check` is the step that fails in CI.
  */
 export function translateInBuild(options: Options): Promise<void> {
-  if (process.env[STARTED]) return Promise.resolve();
-  let run = running.get(options.root);
+  const { root } = options;
+  if (process.env[STARTED] === root && !own.has(root)) return Promise.resolve();
+  // One run per app at a time. A later build, such as in watch mode, runs again.
+  let run = running.get(root);
   if (!run) {
-    run = start(options);
-    running.set(options.root, run);
+    run = start(options).finally(() => running.delete(root));
+    running.set(root, run);
   }
   return run;
 }
@@ -47,10 +52,11 @@ function start({ root, log, timeLimit = 120, command }: Options): Promise<void> 
   return new Promise((resolve) => {
     const child = spawn(program, args, {
       cwd: root,
-      env: { ...process.env, [STARTED]: '1' },
+      env: { ...process.env, [STARTED]: root },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    process.env[STARTED] = '1';
+    own.add(root);
+    process.env[STARTED] = root;
     const say = (text: string) => {
       for (const line of text.split('\n')) {
         if (line.trim() && line !== NO_LOCAL_MODEL) log(`blank-translation  ${line}`);
