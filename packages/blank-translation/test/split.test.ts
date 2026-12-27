@@ -1,6 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { checkTranslation } from '../src/check/check.ts';
+import { formatText } from '../src/format.ts';
+import { parseMessage } from '../src/message.ts';
 import { type Split, splitMessage } from '../src/split.ts';
 
 const files = '{n, plural, one {# file} other {# files}}';
@@ -74,17 +76,19 @@ describe('splitMessage', () => {
     expect(checkTranslation({ source, target, locale: 'de' }).verdict).toBe('accept');
   });
 
-  test('two plurals get different numbers', () => {
+  test('two plurals get different numbers, and the outer number keeps its formatting', () => {
     const source =
       '{a, plural, one {# file} other {# files}} in {b, plural, one {# folder} other {# folders}}';
     const split = sentences(splitMessage(source, { from: 'en', to: 'ja' }));
     expect(split.sentences).toEqual(['2 files in 3 folders']);
-    expect(split.join(['3フォルダ内の2ファイル'])).toBe(
-      '{a, plural, other {{b, plural, other {# フォルダ内の{a}ファイル}}}}'.replace(
-        '# フォルダ',
-        '#フォルダ',
-      ),
+    const target = split.join(['3フォルダ内の2ファイル']);
+    expect(target).toBe(
+      '{a, plural, other {{b, plural, other {#フォルダ内の{a, plural, other {#}}ファイル}}}}',
     );
+    expect(checkTranslation({ source, target, locale: 'ja' }).verdict).toBe('accept');
+    // # formats the number for the language. A plain {a} would show 1000.
+    const shown = formatText({ nodes: parseMessage(target), locale: 'en-US' }, { a: 1000, b: 3 });
+    expect(shown).toBe('3フォルダ内の1,000ファイル');
   });
 
   test('two plurals that both need 1 are left to another model', () => {
@@ -101,6 +105,12 @@ describe('splitMessage', () => {
     const split = sentences(splitMessage('Error 307 for {name}', { from: 'en', to: 'de' }));
     expect(split.sentences).toEqual(['Error 307 for 418']);
     expect(split.join(['Fehler 307 für 418'])).toBe('Fehler 307 für {name}');
+  });
+
+  test('digits in the source written the Arabic way are not used as stand-ins', () => {
+    const split = sentences(splitMessage('Error ٣٠٧ for {name}', { from: 'en', to: 'ar-EG' }));
+    expect(split.sentences).toEqual(['Error ٣٠٧ for 418']);
+    expect(split.join(['خطأ ٣٠٧ لـ ٤١٨'])).toBe('خطأ ٣٠٧ لـ {name}');
   });
 
   test('digits written the Arabic way come back', () => {

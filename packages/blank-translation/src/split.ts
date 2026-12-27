@@ -78,12 +78,13 @@ export function splitMessage(source: string, { from, to }: SplitOptions): Split 
 
   // `#` belongs to the nearest plural around it, which is the last plural in the nesting order.
   const innermost = dimensions.findLast((d) => d.kind !== 'select')?.name;
+  const kinds = new Map(dimensions.map((d) => [d.name, d.kind]));
 
   const join = (answers: readonly string[]): string => {
     const leaves = rendered.map(({ index, picks }) => {
       const sentence = sentences[index] ?? '';
       const answer = keepSpace(sentence, answers[index] ?? '');
-      return restore(answer, picks, variables, pinned, innermost, to);
+      return restore(answer, picks, variables, pinned, innermost, kinds, to);
     });
     let at = 0;
     const nest = (depth: number): MessageNode[] => {
@@ -155,14 +156,28 @@ function pinnedTags(nodes: readonly MessageNode[]): Map<string, number> | null {
 /** Numbers already in the text, which cannot also stand for a variable. */
 function numbersIn(nodes: readonly MessageNode[], found = new Set<number>()): Set<number> {
   for (const node of nodes) {
+    // Any decimal digits: "٣٠٧" in Egyptian Arabic is 307 and would read back as a stand-in.
     if (node.type === 'text')
-      for (const n of node.value.match(/\d+(?:[.,]\d+)?/g) ?? [])
-        found.add(Number(n.replace(',', '.')));
+      for (const n of node.value.match(/\p{Nd}+(?:[.,٫]\p{Nd}+)?/gu) ?? [])
+        found.add(Number(toAscii(n).replace(/[,٫]/, '.')));
     if (node.type === 'tag') numbersIn(node.children, found);
     if (node.type === 'choice')
       for (const content of Object.values(node.cases)) numbersIn(content, found);
   }
   return found;
+}
+
+/** Unicode decimal digits as 0 to 9. Each digit is in a run of ten that starts at its zero. */
+function toAscii(text: string): string {
+  return [...text]
+    .map((char) => {
+      if (!/\p{Nd}/u.test(char)) return char;
+      const point = char.codePointAt(0) ?? 0;
+      let zero = point;
+      while (zero > 0 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1)) && point - zero < 9) zero--;
+      return String((point - zero) % 10);
+    })
+    .join('');
 }
 
 function variableNames(nodes: readonly MessageNode[], found = new Set<string>()): Set<string> {
@@ -312,6 +327,7 @@ function restore(
   variables: ReadonlyMap<string, number>,
   pinned: ReadonlyMap<string, number>,
   innermost: string | undefined,
+  kinds: ReadonlyMap<string, ChoiceKind>,
   to: string,
 ): MessageNode[] {
   const tokens: { forms: string[]; node: MessageNode }[] = [];
@@ -321,8 +337,13 @@ function restore(
   }
   for (const [name, { sample }] of picks) {
     if (sample === undefined) continue;
+    // Inside another plural, # means that one. The number of an outer plural keeps its formatting as
+    // {a, plural, other {#}}: a plain {a} would show 1000 instead of 1,000 or ١٬٠٠٠.
+    const count: MessageNode = { type: 'count', name };
     const node: MessageNode =
-      name === innermost ? { type: 'count', name } : { type: 'variable', name };
+      name === innermost
+        ? count
+        : { type: 'choice', kind: kinds.get(name) ?? 'plural', name, cases: { other: [count] } };
     tokens.push({ forms: written(sample, to), node });
   }
   if (!tokens.length) return answer ? [{ type: 'text', value: answer }] : [];
