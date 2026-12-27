@@ -4,7 +4,7 @@ import { relative, resolve } from 'node:path';
 import type { NextConfig } from 'next';
 import type { TurbopackRuleConfigCollection } from 'next/dist/server/config-shared';
 import { type BuildTranslation, translateInBuild } from './build.ts';
-import { EDITOR_PATH, startEditor } from './dev.ts';
+import { startEditorForNext, URL_ENV } from './dev.ts';
 import { normalizePath } from './locale-files.ts';
 import type { LoaderOptions } from './next-loader.ts';
 
@@ -66,20 +66,17 @@ function extend(config: NextConfig, options: NextPluginOptions): NextConfig {
   };
   const { translate = {} } = options;
   const editing = options.editor !== false && process.env.NODE_ENV === 'development';
+  const editor = editing ? startEditorForNext(root, (line) => console.warn(line)) : null;
   return {
     ...config,
     ...(editing
       ? {
           // Each <T> marks its words, on the server and in the browser, so the editor finds them.
-          env: { ...config.env, BLANK_TRANSLATION_EDITOR: '1' },
-          // Next calls this once the dev server starts. The editor's requests stay on the app's address.
-          rewrites: async () => {
-            const own = config.rewrites ? await config.rewrites() : [];
-            const target = await startEditor(root, (line) => console.warn(line));
-            if (!target) return own;
-            const rule = { source: `${EDITOR_PATH}/:path*`, destination: `${target}/:path*` };
-            if (Array.isArray(own)) return { beforeFiles: [rule], afterFiles: own, fallback: [] };
-            return { ...own, beforeFiles: [rule, ...(own.beforeFiles ?? [])] };
+          // The page calls the editor on 127.0.0.1 directly, at the address in URL_ENV.
+          env: {
+            ...config.env,
+            BLANK_TRANSLATION_EDITOR: '1',
+            ...(editor ? { [URL_ENV]: editor } : {}),
           },
         }
       : {}),

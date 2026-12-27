@@ -129,7 +129,10 @@ export function mountEditor({
       'aria-label',
       collapsed ? 'Show the translation editor' : `${languageName(locale)}. Hide the editor`,
     );
-    if (collapsed) setEditing(false);
+    if (collapsed) {
+      setEditing(false);
+      open?.close();
+    }
     draw();
   }
 
@@ -154,13 +157,26 @@ export function mountEditor({
     scan();
   }
 
+  let refreshed = 0;
   function scan() {
     if (!data) return;
+    // By key first: one source can be two texts with different contexts.
+    const byId = new Map(data.texts.map((text) => [text.id, text]));
     const bySource = new Map(data.texts.map((text) => [text.source, text]));
     items = [];
+    let unknown = false;
     for (const element of document.querySelectorAll('bt-t[data-bt-source]')) {
-      const text = bySource.get(element.getAttribute('data-bt-source') ?? '');
-      if (text && !root.contains(element)) items.push({ element, text });
+      if (root.contains(element)) continue;
+      const id = element.getAttribute('data-bt-id');
+      const text = id ? byId.get(id) : bySource.get(element.getAttribute('data-bt-source') ?? '');
+      if (text) items.push({ element, text });
+      else unknown = true;
+    }
+    // A text added while the page runs, through a hot reload, is not in the state yet. Ask again,
+    // at most once a second, so a page that keeps changing does not flood the editor.
+    if (unknown && Date.now() - refreshed > 1000) {
+      refreshed = Date.now();
+      setTimeout(load, 300);
     }
     draw();
   }
@@ -285,7 +301,8 @@ export function mountEditor({
   function step(direction: 1 | -1) {
     const list = needing().sort((a, b) => (visible(a)?.top ?? 0) - (visible(b)?.top ?? 0));
     if (!list.length) return;
-    const at = open ? list.findIndex((item) => item.text.id === open?.item.text.id) : -1;
+    // The element, not the key: one text can be on the page twice, and the arrows must pass both.
+    const at = open ? list.findIndex((item) => item.element === open?.item.element) : -1;
     const item = list[(at + direction + list.length) % list.length] ?? list[0];
     if (!item) return;
     (item.element.firstElementChild ?? item.element.parentElement)?.scrollIntoView({
@@ -484,12 +501,17 @@ export function mountEditor({
     async function save(approved: boolean) {
       clearTimeout(timer);
       run++;
-      approve.disabled = later.disabled = true;
+      // What is sent is what gets saved: no typing in between that the close below would lose.
+      const controls = [...panel.querySelectorAll('textarea, button')] as (
+        | HTMLTextAreaElement
+        | HTMLButtonElement
+      )[];
+      for (const control of controls) control.disabled = true;
       const answer = await request<{ issues: Issue[]; state: Text['state']; message?: string }>(
         `save?locale=${encodeURIComponent(locale)}`,
         { ...edited(), approve: approved },
       );
-      approve.disabled = later.disabled = false;
+      for (const control of controls) control.disabled = false;
       if (answer.status === 422) {
         showIssues(answer.data.issues);
         status.textContent = 'Fix the marked problems first.';
@@ -500,11 +522,20 @@ export function mountEditor({
         return;
       }
       live.textContent = approved ? 'Approved.' : 'Saved for later.';
-      close();
+      // Only this save's own popover. The person may have opened another text while it ran.
+      const stillMine = open?.panel === panel;
+      if (stillMine) close();
       // The dev server reloads the locale file, and the page shows the new words. The fresh state
       // decides what comes next, because the open text may be older than the page.
       await load();
-      if (approved && needing().some((other) => other.text.id !== text.id)) step(1);
+      if (
+        approved &&
+        stillMine &&
+        open === null &&
+        needing().some((o) => o.element !== item.element)
+      ) {
+        step(1);
+      }
     }
   }
 
@@ -558,9 +589,20 @@ function stateOf(text: Text): Text['state'] | 'broken' {
   return text.issues.some((issue) => issue.severity === 'reject') ? 'broken' : text.state;
 }
 
+// In Next.js the plugin puts the editor's address here, and the page calls 127.0.0.1 directly. In
+// Vite the dev server answers on the app's own address, at EDITOR_PATH.
+declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
+function editorBase(): string {
+  try {
+    return process.env.BLANK_TRANSLATION_EDITOR_URL || EDITOR_PATH;
+  } catch {
+    return EDITOR_PATH;
+  }
+}
+
 async function request<T>(path: string, body?: unknown) {
   try {
-    const response = await fetch(`${EDITOR_PATH}/api/${path}`, {
+    const response = await fetch(`${editorBase()}/api/${path}`, {
       method: body ? 'POST' : 'GET',
       headers: body ? { 'content-type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : null,

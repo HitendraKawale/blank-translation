@@ -286,7 +286,7 @@ Run the dev server and switch the app to a translated language. A small toolbar 
 - **Approve with ⌘↵.** The locale file changes and the page shows the new words at once, so you see whether they fit. The arrows take you to the next text to check.
 - **Elements stay where they belong.** Tags such as `<x0>` are coloured in the field. Select words and press the element's button to wrap them.
 
-The plugins start the editor's server with the dev server, on the app's own address, so it needs no setup. Only this computer can use it, and the checks refuse a broken translation as they do everywhere else. Text in an attribute, such as a placeholder written with `t()`, has no place on the page to click yet. Turn the editor off with `editor: false` in the plugin options.
+The plugins start the editor's server with the dev server, so it needs no setup. It listens on 127.0.0.1 only, and a request needs a token that the plugin gives your page, so only this computer can use it, also when the dev server listens on your network. The checks refuse a broken translation as they do everywhere else. Text in an attribute, such as a placeholder written with `t()`, has no place on the page to click yet. Turn the editor off with `editor: false` in the plugin options.
 
 The notes are drawn with [neat-annotations](https://github.com/syabro/neat-annotations).
 

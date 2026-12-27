@@ -1,7 +1,7 @@
 import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import loader from '../src/next-loader.ts';
 import { messageKey } from '../src/transform/key.ts';
 
@@ -104,4 +104,18 @@ test('does not read translations for a file without messages', () => {
 
 test('says which folder is missing', () => {
   expect(() => run('<T>Save</T>;')).toThrow(/Could not find .*index\.ts.*"directory"/);
+});
+
+test('keeps the key under "#" for the in-app editor in development, and only there', async () => {
+  await index('pl');
+  await locale('pl', { Inbox: 'Skrzynka' });
+  const code = 'export const A = () => <T>Inbox</T>;';
+  try {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(run(code).output).toContain(`"#":"${messageKey('Inbox')}"`);
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(run(code).output).not.toContain('"#"');
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

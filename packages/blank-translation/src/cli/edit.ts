@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
 import { formsInOrder } from '../check/plural.ts';
+import { isLoopback, TOKEN_ENV } from '../dev.ts';
 import { type ChoiceKind, type MessageNode, parseMessage, printMessage } from '../message.ts';
 import type { FoundMessage } from '../transform/transform.ts';
 import { type CommandInput, localePath, modelContext, targetLocales } from './commands.ts';
@@ -58,7 +59,12 @@ export function fieldsFor(
     choice.kind === 'select'
       ? Object.keys(choice.cases)
       : [
-          ...Object.keys(choice.cases).filter((key) => key.startsWith('=')),
+          // Exact cases of the source and of the translation: German can add "=2" that English lacks.
+          ...new Set(
+            [...Object.keys(choice.cases), ...Object.keys(translated?.cases ?? {})].filter((key) =>
+              key.startsWith('='),
+            ),
+          ),
           ...formsInOrder(rulesOf(locale, choice.kind)),
         ];
   const inPlural = choice.kind !== 'select';
@@ -145,10 +151,32 @@ export function elementLabel(name: string): string {
   return known[name] ?? name;
 }
 
-const DIRECTION_RTL = new Set(['ar', 'fa', 'he', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv', 'ckb']);
-function direction(locale: string): 'rtl' | 'ltr' {
+// Scripts written from right to left. The script decides, not the language: az-Arab is, az is not.
+const RTL_SCRIPTS = new Set([
+  'Arab',
+  'Hebr',
+  'Syrc',
+  'Thaa',
+  'Nkoo',
+  'Adlm',
+  'Rohg',
+  'Mand',
+  'Samr',
+  'Mend',
+  'Yezi',
+]);
+
+/** The direction of a locale, from Intl where the runtime has it, else from its likely script. */
+export function direction(locale: string): 'rtl' | 'ltr' {
   try {
-    return DIRECTION_RTL.has(new Intl.Locale(locale).language) ? 'rtl' : 'ltr';
+    const tag = new Intl.Locale(locale) as Intl.Locale & {
+      getTextInfo?: () => { direction?: string };
+      textInfo?: { direction?: string };
+    };
+    const told = tag.getTextInfo?.().direction ?? tag.textInfo?.direction;
+    if (told === 'rtl' || told === 'ltr') return told;
+    const script = tag.maximize().script;
+    return script && RTL_SCRIPTS.has(script) ? 'rtl' : 'ltr';
   } catch {
     return 'ltr';
   }
@@ -177,7 +205,8 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
   const scanner = yield* SourceScanner;
   const locales = yield* targetLocales(input);
   const run = Effect.runPromise;
-  const token = randomBytes(24).toString('base64url');
+  // The Next.js plugin chooses the token, because it gives the page the address before the editor runs.
+  const token = process.env[TOKEN_ENV] || randomBytes(24).toString('base64url');
   const textsOf = async (): Promise<Map<string, Text>> => {
     const { messages } = await run(scanner.scan(root, config.include));
     return new Map(messages);
@@ -238,16 +267,49 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
   };
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
+    const origin = request.headers.origin;
+    // In Next.js the page, such as localhost:3000, calls 127.0.0.1 directly: a cross-origin request.
+    // Only a local origin may read the answers.
+    const cors: Record<string, string> =
+      origin !== undefined && isLocalOrigin(origin)
+        ? { 'access-control-allow-origin': origin, vary: 'Origin' }
+        : {};
     const send = (status: number, body: unknown) => {
       response.writeHead(status, {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
+        ...cors,
       });
       response.end(JSON.stringify(body));
     };
     const host = request.headers.host ?? '';
     if (!isLocalHost(host)) return send(403, { message: 'Only this computer can use the editor.' });
+    // A dev server that listens on the network passes on requests from other machines too. It names
+    // their address in x-forwarded-for, and only this computer may edit.
+    const forwarded = String(request.headers['x-forwarded-for'] ?? '');
+    const remote = request.socket.remoteAddress ?? '';
+    if (
+      !isLoopback(remote) ||
+      forwarded.split(',').some((a) => a.trim() && !isLoopback(a.trim()))
+    ) {
+      return send(403, { message: 'Only this computer can use the editor.' });
+    }
+    if (request.method === 'OPTIONS') {
+      if (!cors['access-control-allow-origin'])
+        return send(403, { message: 'Requests from another site are refused.' });
+      response.writeHead(204, {
+        ...cors,
+        'access-control-allow-methods': 'GET, POST',
+        'access-control-allow-headers': 'content-type, x-editor-token',
+        'access-control-max-age': '600',
+        ...(request.headers['access-control-request-private-network']
+          ? { 'access-control-allow-private-network': 'true' }
+          : {}),
+      });
+      response.end();
+      return;
+    }
     const url = new URL(request.url ?? '/', `http://${host}`);
     // The app's dev server passes requests on with the token as the first part of the path, because
     // a Next.js rewrite cannot add a header. The browser never sees it.
@@ -265,11 +327,11 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
     if (!allowed) return send(401, { message: 'The editor token is missing or wrong.' });
     // A page on another site may send requests to localhost. It cannot read the answers, set a JSON
     // body, or claim a local origin, so these three checks keep it from changing a file.
-    const origin = request.headers.origin;
     if (origin !== undefined && !isLocalOrigin(origin)) {
       return send(403, { message: 'Requests from another site are refused.' });
     }
-    if (request.headers['sec-fetch-site'] === 'cross-site') {
+    // A local page calling 127.0.0.1 is cross-site too, but it says where it comes from.
+    if (request.headers['sec-fetch-site'] === 'cross-site' && origin === undefined) {
       return send(403, { message: 'Requests from another site are refused.' });
     }
     if (

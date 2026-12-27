@@ -75,21 +75,50 @@ export function renderMessage(props: object, translations: Translations): ReactN
     return children;
   };
   const words = render(nodes);
-  if (editing()) {
-    // A box-less element tells the in-app editor which words came from which source text. The
-    // source, not the key, because the Next.js plugin can write the translations into the code.
+  if (editing() && !words.some(isTablePart)) {
+    // A box-less element tells the in-app editor which words came from which text. The key tells two
+    // texts with the same source and another context apart. When the Next.js plugin wrote the
+    // translations into the code, it keeps the key under "#" in development.
+    const key = typeof id === 'string' ? id : id?.['#'];
     words.splice(
       0,
       words.length,
       createElement(
         'bt-t',
-        { key: 'bt', 'data-bt-source': source, style: { display: 'contents' } },
+        {
+          key: 'bt',
+          'data-bt-source': source,
+          ...(key ? { 'data-bt-id': key } : {}),
+          style: { display: 'contents' },
+        },
         ...words,
       ),
     );
   }
   return createElement(Fragment, null, before ? ' ' : null, ...words, after ? ' ' : null);
 }
+
+// The HTML parser moves an unknown element out of a table row or a select. Server HTML would then
+// differ from what React hydrates, so a <T> that renders such parts gets no marker.
+const TABLE_PARTS = new Set([
+  'tr',
+  'td',
+  'th',
+  'tbody',
+  'thead',
+  'tfoot',
+  'caption',
+  'col',
+  'colgroup',
+  'option',
+  'optgroup',
+]);
+const isTablePart = (child: ReactNode): boolean =>
+  typeof child === 'object' &&
+  child !== null &&
+  'type' in child &&
+  typeof child.type === 'string' &&
+  TABLE_PARTS.has(child.type);
 
 // The plugins replace this exact text with "1" in development, on the server and in the browser.
 declare const process: { readonly env: Readonly<Record<string, string | undefined>> };

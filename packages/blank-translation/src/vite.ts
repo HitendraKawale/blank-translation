@@ -1,7 +1,7 @@
 import { relative, resolve } from 'node:path';
 import type { Logger, Plugin } from 'vite';
 import { type BuildTranslation, translateInBuild } from './build.ts';
-import { EDITOR_PATH, forward, startEditor } from './dev.ts';
+import { EDITOR_PATH, forward, isLoopback, startEditor } from './dev.ts';
 import { compactLocaleFile, normalizePath } from './locale-files.ts';
 import { transform } from './transform/transform.ts';
 
@@ -39,6 +39,12 @@ export function blankTranslation({
       const target = startEditor(server.config.root, (line) => server.config.logger.warn(line));
       server.middlewares.use((request, response, next) => {
         if (!request.url?.startsWith(`${EDITOR_PATH}/`)) return next();
+        // vite --host listens on the network. Only this computer may edit the translations.
+        if (!isLoopback(request.socket.remoteAddress ?? '')) {
+          response.writeHead(403, { 'content-type': 'application/json' });
+          response.end(JSON.stringify({ message: 'Only this computer can use the editor.' }));
+          return;
+        }
         target.then((to) => (to ? forward(to, request, response) : next()));
       });
     },
