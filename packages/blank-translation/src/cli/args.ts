@@ -35,6 +35,7 @@ Options
   --locale <locale>   Only this language. Repeat it for more.
   --prune             Also delete translations of text that is no longer in the code
   --dry-run           Show what would be translated or deleted. Calls no model and changes nothing.
+  --local-only        Use only the models of your list that run on this computer. Builds run this.
   --config <file>     Setup file. Default: translation.ts, also in src
 `,
   check: `Usage: blank-translation check [options]
@@ -69,6 +70,7 @@ const OPTIONS = {
   reject: { type: 'string', multiple: true },
   prune: { type: 'boolean' },
   'dry-run': { type: 'boolean' },
+  'local-only': { type: 'boolean' },
   config: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -76,7 +78,7 @@ const OPTIONS = {
 
 const ALLOWED: Record<Command, readonly string[]> = {
   init: ['locale', 'source', 'dry-run'],
-  translate: ['locale', 'prune', 'dry-run', 'config'],
+  translate: ['locale', 'prune', 'dry-run', 'local-only', 'config'],
   check: ['locale', 'config'],
   review: ['locale', 'accept', 'reject', 'dry-run', 'config'],
 };

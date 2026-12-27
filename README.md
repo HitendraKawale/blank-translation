@@ -247,6 +247,19 @@ The local model leaves these texts to the next model in the list:
 
 Without a model after it, the local model also translates the short labels, but they wait for review: in tests, NLLB turned "Search messages" into "search shipments" in Polish. The other texts fail with their reason.
 
+### In the build
+
+With a local model in the list, `vite build` and `next build` translate new text before they bundle, for up to 120 seconds. A build never calls a hosted model, so it needs no key and costs nothing. A text that the build leaves out shows the source text, and the build lists it. Run `npx blank-translation translate` to send those texts to the hosted model.
+
+Change the time limit, or turn it off with `false`:
+
+```ts
+blankTranslation({ translate: { timeLimit: 300 } }); // vite.config.ts
+withBlankTranslation(config, { translate: false }); // next.config.ts
+```
+
+In CI, cache the model folder between builds, or each build downloads the model again. It is `~/.cache/blank-translation/models` on Linux, `~/Library/Caches/blank-translation/models` on macOS, and in `%LOCALAPPDATA%` on Windows. Set `cacheDir` in `localModel()` to choose another one.
+
 The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model.
 
 ## Use any model

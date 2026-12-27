@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { Deferred, Effect, type Layer } from 'effect';
+import { NO_LOCAL_MODEL } from '../build.ts';
 import { checkTranslation } from '../check/check.ts';
 import type { BlankTranslation } from '../config.ts';
 import type { LocaleEntry } from '../locales.ts';
@@ -26,6 +27,8 @@ export type CommandInput = {
   readonly prune?: boolean;
   /** Report what would change, and change nothing. */
   readonly dryRun?: boolean;
+  /** Use only the models that run on this computer. The build sets it, so a build costs nothing. */
+  readonly localOnly?: boolean;
   /** Retries, timeout and parallel calls for the model. Tests make them fast. */
   readonly client?: Partial<ModelClientOptions>;
 };
@@ -49,6 +52,11 @@ export const translate = Effect.fn('translate')(function* (input: CommandInput) 
   const { messages, warnings } = yield* (yield* SourceScanner).scan(root, config.include);
   if (warnings.length) yield* out.line(warnings.map((w) => `warning  ${w}`).join('\n'));
   if (input.dryRun) return yield* planTranslation(waiting, messages, input);
+  const models = [config.model].flat().filter((model) => !input.localOnly || model.local);
+  if (!models.length) {
+    yield* out.line(NO_LOCAL_MODEL);
+    return true;
+  }
 
   const files = yield* LocaleFiles;
   const directory = join(root, config.directory);
@@ -57,7 +65,7 @@ export const translate = Effect.fn('translate')(function* (input: CommandInput) 
     Effect.gen(function* () {
       yield* (yield* Lock).hold(directory);
       yield* prepareLocales(root, config);
-      const client = yield* makeModelClient(config.model, {
+      const client = yield* makeModelClient(models, {
         ...DEFAULT_CLIENT,
         ...(config.concurrency ? { permits: config.concurrency } : {}),
         ...input.client,
@@ -173,7 +181,12 @@ const translateLocale = Effect.fn('translateLocale')(function* (
     if (result.status === 'accepted' || !message) continue;
     const place = `${message.places[0]}  ${message.source}`;
     if (result.status === 'failed' && result.issues.length === 0) {
-      failures.set(result.reason, [...(failures.get(result.reason) ?? []), place]);
+      // In a build, the local model leaves out what it would get wrong, such as text with an element.
+      const reason =
+        input.localOnly && result.reason === 'the model gave no answer'
+          ? 'the local model leaves this text out. Run npx blank-translation translate, which can use a hosted model'
+          : result.reason;
+      failures.set(reason, [...(failures.get(reason) ?? []), place]);
       continue;
     }
     lines.push(`  ${result.status.padEnd(7)}${place}`);

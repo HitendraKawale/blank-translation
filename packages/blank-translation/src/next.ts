@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
 import type { NextConfig } from 'next';
 import type { TurbopackRuleConfigCollection } from 'next/dist/server/config-shared';
+import { type BuildTranslation, translateInBuild } from './build.ts';
 import { normalizePath } from './locale-files.ts';
 import type { LoaderOptions } from './next-loader.ts';
 
@@ -13,6 +14,11 @@ export type NextPluginOptions = {
   readonly request?: string;
   /** Folder of the app, when you run `next build <folder>` from another one. Use `import.meta.dirname`. */
   readonly root?: string;
+  /**
+   * Before `next build`, translates new text with the local models of your setup file, such as
+   * `localModel()`. It never calls a hosted model. `false` turns it off.
+   */
+  readonly translate?: false | BuildTranslation;
 };
 
 type ConfigFunction = (
@@ -55,8 +61,19 @@ function extend(config: NextConfig, options: NextPluginOptions): NextConfig {
     loader: createRequire(import.meta.url).resolve('blank-translation/next-loader'),
     options: loaderOptions,
   };
+  const { translate = {} } = options;
   return {
     ...config,
+    // Only `next build` calls this, and before it compiles anything, so the new translations are in
+    // the build. Returning null keeps the build ID that Next would make.
+    ...(translate === false
+      ? {}
+      : {
+          generateBuildId: async () => {
+            await translateInBuild({ root, log: (line) => console.log(line), ...translate });
+            return config.generateBuildId ? config.generateBuildId() : null;
+          },
+        }),
     turbopack: {
       ...config.turbopack,
       rules: addRules(config.turbopack?.rules, {
