@@ -224,7 +224,7 @@ function recheck(file: ResultFile): ResultFile {
 /** The model the library loads for an engine and language. Keep in step with local.ts. */
 function modelName(engine: Engine, language: Language): string {
   if (engine === 'nllb') return 'Xenova/nllb-200-distilled-600M';
-  return `Xenova/opus-mt-en-${language === 'ja' ? 'jap' : language}`;
+  return `Xenova/opus-mt-en-${language}`;
 }
 
 function machine(): string {
