@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
+import { formsInOrder } from '../check/plural.ts';
 import { type ChoiceKind, type MessageNode, parseMessage, printMessage } from '../message.ts';
 import type { FoundMessage } from '../transform/transform.ts';
 import { type CommandInput, localePath, modelContext, targetLocales } from './commands.ts';
@@ -58,9 +59,7 @@ export function fieldsFor(
       ? Object.keys(choice.cases)
       : [
           ...Object.keys(choice.cases).filter((key) => key.startsWith('=')),
-          ...new Intl.PluralRules(locale, {
-            type: choice.kind === 'plural' ? 'cardinal' : 'ordinal',
-          }).resolvedOptions().pluralCategories,
+          ...formsInOrder(rulesOf(locale, choice.kind)),
         ];
   const inPlural = choice.kind !== 'select';
   return {
