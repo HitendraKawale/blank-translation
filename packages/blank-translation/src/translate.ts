@@ -62,7 +62,12 @@ export async function translateMessages(options: TranslateOptions): Promise<Tran
   // Find a source text that can never pass before paying for it.
   const messages = options.messages.filter(({ id, source }) => {
     try {
-      checkTranslation({ source, target: source, locale: options.from });
+      checkTranslation({
+        source,
+        target: source,
+        locale: options.from,
+        sourceLocale: options.from,
+      });
       return true;
     } catch (error) {
       results.push({ id, status: 'failed', reason: describeError(error), issues: [], attempts: 0 });
@@ -110,7 +115,7 @@ async function translateBatch(
     }
     const again: ModelMessage[] = [];
     for (const message of open) {
-      const { id, source } = message;
+      const { id, source, context } = message;
       const target = Object.hasOwn(answers, id) ? answers[id] : undefined;
       if (typeof target !== 'string') {
         if (last) {
@@ -119,7 +124,13 @@ async function translateBatch(
         } else again.push(message);
         continue;
       }
-      const { verdict, issues } = checkTranslation({ source, target, locale: to });
+      const { verdict, issues } = checkTranslation({
+        source,
+        target,
+        locale: to,
+        sourceLocale: from,
+        ...(context ? { context } : {}),
+      });
       if (verdict !== 'reject') {
         const status = verdict === 'accept' ? 'accepted' : 'review';
         results.push({ id, status, target, issues, attempts });

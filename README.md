@@ -189,7 +189,7 @@ A model can write a fluent sentence and still drop your link, rename a variable 
 - **A missing translation shows the source text**, never a key or an empty space.
 - **Run `npx blank-translation check` in CI.** It fails when a translation is missing or broken, and it calls no model.
 
-The checks cover structure. They cannot tell you whether the meaning is right.
+The checks also catch an answer that is not a translation at all: the source copied back, the wrong alphabet, a note such as "Here is the translation:", the context copied into the text, or the same word in a loop. They cannot tell you whether the meaning is right.
 
 `npx blank-translation review` lists the texts that wait, each with its key and the reason. Approve one with `--accept <key>`, or delete it with `--reject <key>` so that the next `translate` tries again. The first characters of a key are enough, and `--accept all` approves every text that passes the checks. You can also set `state` to `accepted` in the file yourself.
 
@@ -259,7 +259,9 @@ issues;
 // ]
 ```
 
-It knows which plural forms each language needs, so a Polish translation without its `few` form is rejected and a Japanese one without a plural is fine. It checks structure only. It cannot tell you whether the meaning is right.
+It knows which plural forms each language needs, so a Polish translation without its `few` form is rejected and a Japanese one without a plural is fine. It also catches an answer that is not a translation. English in a Japanese file is rejected when the source is a phrase such as "Turn off", and waits for review when it is one word or a name such as "Apple Pay", which may stay as it is. Each plural and select case is checked on its own. It cannot tell you whether the meaning is right.
+
+Pass `sourceLocale` so that a copy into the same language, such as from `en` to `en-GB`, is allowed. Pass the `context` the model saw, so that an answer with part of the context copied into it is rejected. The check looks for up to four words of the context in a row. It skips a context of fewer than three words, and words that the source has too.
 
 ## Message format
 

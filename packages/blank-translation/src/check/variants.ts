@@ -1,5 +1,6 @@
 import { BlankTranslationError } from '../errors.ts';
 import type { ChoiceKind, MessageNode } from '../message.ts';
+import { VARIABLE } from './meaning.ts';
 
 /** How often a tag appears with content and without it, and which tags contain it (-1 is the top level). */
 export type TagUse = { full: number; empty: number; parents: Set<number> };
@@ -10,6 +11,8 @@ export type Variant = {
   variables: Map<string, number>;
   tags: Map<number, TagUse>;
   length: number;
+  /** The words a reader sees, without variables. */
+  text: string;
   /** True when the sentence has a letter outside of its variables. */
   hasWords: boolean;
 };
@@ -20,7 +23,16 @@ const MAX_VARIANTS = 2000;
 export function listVariants(message: readonly MessageNode[]): Variant[] {
   return walk(
     message,
-    [{ path: new Map(), variables: new Map(), tags: new Map(), length: 0, hasWords: false }],
+    [
+      {
+        path: new Map(),
+        variables: new Map(),
+        tags: new Map(),
+        length: 0,
+        text: '',
+        hasWords: false,
+      },
+    ],
     -1,
   );
 }
@@ -32,12 +44,17 @@ function walk(nodes: readonly MessageNode[], start: Variant[], parent: number): 
       case 'text':
         for (const v of variants) {
           v.length += node.value.length;
+          v.text += node.value;
           v.hasWords ||= /\p{L}/u.test(node.value);
         }
         break;
       case 'variable':
       case 'count':
-        for (const v of variants) v.variables.set(node.name, (v.variables.get(node.name) ?? 0) + 1);
+        for (const v of variants) {
+          v.variables.set(node.name, (v.variables.get(node.name) ?? 0) + 1);
+          // Keeps the words on its two sides apart for the meaning checks. Not counted in length.
+          v.text += VARIABLE;
+        }
         break;
       case 'tag':
         for (const v of variants) {
@@ -85,6 +102,7 @@ function copy(v: Variant): Variant {
     variables: new Map(v.variables),
     tags: new Map([...v.tags].map(([id, use]) => [id, { ...use, parents: new Set(use.parents) }])),
     length: v.length,
+    text: v.text,
     hasWords: v.hasWords,
   };
 }

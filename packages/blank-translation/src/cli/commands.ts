@@ -130,7 +130,7 @@ const translateLocale = Effect.fn('translateLocale')(function* (
         from: config.sourceLocale,
         to: locale,
         ...(config.instructions ? { instructions: config.instructions } : {}),
-        messages: missing.map((m) => ({ id: m.id, source: m.source, context: describe(m) })),
+        messages: missing.map((m) => ({ id: m.id, source: m.source, context: modelContext(m) })),
         // Saved after each batch, so an interrupted run does not pay twice.
         onBatch: (batch) => {
           const added: Record<string, LocaleEntry> = {};
@@ -219,6 +219,8 @@ export const check = Effect.fn('check')(function* (input: CommandInput) {
         source: message.source,
         target: entry.target,
         locale,
+        sourceLocale: config.sourceLocale,
+        context: modelContext(message),
       });
       if (verdict !== 'reject') continue;
       problems++;
@@ -272,7 +274,7 @@ export function targetLocales({
 }
 
 /** What the model gets to know about a text besides the text. */
-function describe({ context, elements, file }: FoundMessage): string {
+export function modelContext({ context, elements, file }: FoundMessage): string {
   return [
     ...(context ? [context] : []),
     ...elements.map((name, index) => `x${index} is <${name}>`),

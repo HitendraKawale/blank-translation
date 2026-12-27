@@ -6,10 +6,11 @@ import {
   type CommandInput,
   type CommandOptions,
   localePath,
+  modelContext,
   runWithLog,
   targetLocales,
 } from './commands.ts';
-import { LocaleFiles, Lock, Output } from './services.ts';
+import { LocaleFiles, Lock, Output, SourceScanner } from './services.ts';
 
 export type ReviewInput = CommandInput & {
   /** Keys, unique starts of keys, or `all`. These are shown in the app from now on. */
@@ -37,6 +38,12 @@ export const review = Effect.fn('review')(function* (input: ReviewInput) {
   const changes = accept.length > 0 || reject.length > 0;
 
   const run = Effect.gen(function* () {
+    // The context the model saw, so that the checks find a context copied into a translation, as check does.
+    const { messages } = yield* (yield* SourceScanner).scan(root, config.include);
+    const contextOf = (id: string) => {
+      const message = messages.get(id);
+      return message ? modelContext(message) : undefined;
+    };
     const waiting = new Map<string, Waiting[]>();
     for (const locale of locales) {
       const entries = yield* files.read(localePath(input, locale));
@@ -44,7 +51,11 @@ export const review = Effect.fn('review')(function* (input: ReviewInput) {
         locale,
         Object.entries(entries)
           .filter(([, entry]) => entry.state === 'review')
-          .map(([id, entry]) => ({ id, entry, issues: issuesOf(entry, locale) })),
+          .map(([id, entry]) => ({
+            id,
+            entry,
+            issues: issuesOf(entry, locale, config.sourceLocale, contextOf(id)),
+          })),
       );
     }
     if (!changes) {
@@ -149,9 +160,17 @@ export function planReview(
   return { plan, problems, lines };
 }
 
-function issuesOf({ source, target }: LocaleEntry, locale: string): Issue[] {
+function issuesOf(
+  { source, target }: LocaleEntry,
+  locale: string,
+  sourceLocale: string,
+  context: string | undefined,
+): Issue[] {
   try {
-    return [...checkTranslation({ source, target, locale }).issues];
+    return [
+      ...checkTranslation({ source, target, locale, sourceLocale, ...(context ? { context } : {}) })
+        .issues,
+    ];
   } catch (error) {
     return [{ severity: 'reject', code: 'malformed', detail: (error as Error).message }];
   }
