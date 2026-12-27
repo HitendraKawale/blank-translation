@@ -682,3 +682,34 @@ test('trailing zeros after the decimal point do not change a number', () => {
   expect(verdict('A fee of 1.5% per month', 'Eine Gebühr von 1,05 % pro Monat')).toBe('reject');
   expect(verdict('Costs 2.00 a month', 'Kostet 2,10 im Monat')).toBe('reject');
 });
+
+describe('checkTranslation finds a date in the order of the source', () => {
+  const check = (target: string, locale: string, source = 'Shipped on 03/04/2026.') =>
+    checkTranslation({ source, target, locale, sourceLocale: 'en' });
+
+  test.each<[string, string, string, Verdict]>([
+    ['kept in US order', 'Versandt am 03/04/2026.', 'de', 'review'],
+    ['kept with dots', 'Versandt am 03.04.2026.', 'de', 'review'],
+    ['reordered', 'Versandt am 04.03.2026.', 'de', 'accept'],
+    ['written in words', 'Versandt am 4. März 2026.', 'de', 'accept'],
+    ['year first', '2026/3/4に発送されました。', 'ja', 'accept'],
+    ['year first, wrong', '2026/4/3に発送されました。', 'ja', 'review'],
+    ['Arabic digits kept in US order', 'تم الشحن في ٠٣/٠٤/٢٠٢٦.', 'ar', 'review'],
+  ])('%s', (_, target, locale, expected) => {
+    expect(check(target, locale).verdict).toBe(expected);
+  });
+
+  test('a date whose day and month are the same reads the same', () => {
+    expect(check('Versandt am 04/04/2026.', 'de', 'Shipped on 04/04/2026.').verdict).toBe('accept');
+  });
+
+  test('names the orders', () => {
+    expect(check('Versandt am 03/04/2026.', 'de').issues).toEqual([
+      {
+        severity: 'review',
+        code: 'date-order',
+        detail: '03/04/2026 is month/day/year, but de reads day/month/year',
+      },
+    ]);
+  });
+});

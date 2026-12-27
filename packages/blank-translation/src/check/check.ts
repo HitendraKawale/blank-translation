@@ -15,6 +15,7 @@ export type IssueCode =
   | 'unbalanced-direction'
   | 'new-url'
   | 'value-lost'
+  | 'date-order'
   | 'unchanged'
   | 'untranslated'
   | 'wrong-script'
@@ -95,6 +96,7 @@ export function checkTranslation(input: CheckInput): CheckResult {
     if (!issues.has(key)) issues.set(key, { severity, code, detail });
   };
   checkText(from, to, report);
+  if (input.sourceLocale) checkDates(from.text, to.text, input.sourceLocale, locale, report);
   checkMeaning(
     {
       // Each sentence of the translation with the source sentence a reader would see in its place.
@@ -217,6 +219,65 @@ function checkValues(source: string, target: string, where: string, report: Repo
     if (numbers.has(number)) continue;
     if (grouped.get(number)?.every((group) => alone.has(group))) continue;
     report('reject', 'value-lost', number + where);
+  }
+}
+
+type DateOrder = 'mdy' | 'dmy' | 'ymd';
+const ORDER_NAMES = { mdy: 'month/day/year', dmy: 'day/month/year', ymd: 'year/month/day' };
+const DATE_SHORT = /(?<!\d)(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/g;
+const DATE_YEAR_FIRST = /(?<!\d)(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(?!\d)/g;
+
+/**
+ * "03/04/2026" is 4 March in English and 3 April in German. A translation that keeps the numbers
+ * in the source's order tells a reader in another locale the wrong day, so a person decides.
+ */
+function checkDates(
+  source: string,
+  target: string,
+  sourceLocale: string,
+  locale: string,
+  report: Report,
+): void {
+  const from = dateOrder(sourceLocale);
+  const to = dateOrder(locale);
+  if (!from || !to || from === to) return;
+  const written = readDates(toAscii(target), to);
+  for (const date of readDates(toAscii(source), from)) {
+    if (date.month === date.day) continue;
+    const same = written.filter((d) => d.year === date.year);
+    if (same.some((d) => d.month !== date.month || d.day !== date.day)) {
+      report(
+        'review',
+        'date-order',
+        `${date.text} is ${ORDER_NAMES[from]}, but ${locale} reads ${ORDER_NAMES[to]}`,
+      );
+    }
+  }
+}
+
+function readDates(text: string, order: DateOrder) {
+  const dates: { text: string; year: string; month: number; day: number }[] = [];
+  for (const [whole, a = '', , b = '', year = ''] of text.matchAll(DATE_SHORT)) {
+    const [month, day] = order === 'mdy' ? [a, b] : [b, a];
+    dates.push({ text: whole, year, month: Number(month), day: Number(day) });
+  }
+  for (const [whole, year = '', , month = '', day = ''] of text.matchAll(DATE_YEAR_FIRST)) {
+    dates.push({ text: whole, year, month: Number(month), day: Number(day) });
+  }
+  return dates;
+}
+
+/** The order of day, month and year in the locale's short date, such as "dmy" for German. */
+function dateOrder(locale: string): DateOrder | undefined {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, { dateStyle: 'short' })
+      .formatToParts(0)
+      .map((part) => part.type[0])
+      .filter((letter) => letter === 'd' || letter === 'm' || letter === 'y')
+      .join('');
+    return parts === 'mdy' || parts === 'dmy' || parts === 'ymd' ? parts : undefined;
+  } catch {
+    return undefined;
   }
 }
 
