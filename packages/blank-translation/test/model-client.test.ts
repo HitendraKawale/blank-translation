@@ -94,6 +94,26 @@ describe('the model client', () => {
     }),
   );
 
+  it.effect('a local model has no time limit: a first download may take hours', () =>
+    Effect.gen(function* () {
+      let finish: (value: Record<string, string>) => void = () => {};
+      const local: Model = Object.assign(
+        () =>
+          new Promise<Record<string, string>>((resolve) => {
+            finish = resolve;
+          }),
+        { local: true },
+      );
+      const client = yield* makeModelClient(local, options);
+      const fiber = yield* Effect.forkChild(Effect.exit(client.translate(request)));
+      // Far past any limit a hosted model gets.
+      yield* TestClock.adjust('6 hours');
+      finish({ a: 'Hallo' });
+      const exit = yield* Fiber.join(fiber);
+      expect(Exit.isSuccess(exit) && exit.value).toEqual({ a: 'Hallo' });
+    }),
+  );
+
   // Live: the fake model waits with a real timer.
   it.live('never runs more calls at once than its permits, over every language', () =>
     Effect.gen(function* () {

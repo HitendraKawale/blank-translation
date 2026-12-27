@@ -219,6 +219,36 @@ A client component carries its text in all your languages, about 0.03 KB compres
 
 Keep the language in the URL if you can. When `translation.request.ts` reads a cookie or a header, Next.js renders the page again for every visit.
 
+## Translate on your own computer
+
+`localModel()` translates on your computer, with no API key and no cost. Put a hosted model after it, and each text goes to the first model that can do it well:
+
+```ts
+import { blankTranslation } from 'blank-translation';
+import { aiSdk } from 'blank-translation/ai-sdk';
+import { localModel } from 'blank-translation/local';
+
+export const bt = blankTranslation({
+  sourceLocale: 'en',
+  locales: ['en', 'pl', 'ja'],
+  model: [localModel(), aiSdk('anthropic/claude-haiku-5-5')],
+});
+```
+
+It needs one more package: `npm install -D @huggingface/transformers`. The first run downloads the model to your cache folder, about 900 MB, once.
+
+A translation model knows sentences, not the message format. So each message is split into plain sentences, one for each plural form and select case, with a number in place of each variable. The answers are put back together and go through the same checks as any other answer.
+
+The local model leaves these texts to the next model in the list:
+
+- Text with an element inside it, such as `Read <x0>the guide</x0> first`. An element around the whole text or around one variable is fine.
+- A label of one or two words, such as "Receive", whose meaning depends on its context.
+- An answer that the checks rejected.
+
+Without a model after it, the local model also translates the short labels, but they wait for review: in tests, NLLB turned "Search messages" into "search shipments" in Polish. The other texts fail with their reason.
+
+The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model.
+
 ## Use any model
 
 A model is a function. It gets a batch of messages and returns the text for each `id`.
@@ -236,6 +266,16 @@ const model: Model = async ({ from, to, messages, signal }) => {
 ```
 
 Pass `signal` to your HTTP client. The command aborts it on Ctrl+C and when a call takes too long, so a stopped run does not keep paying for answers. Throw an error with `statusCode: 401` to stop the whole run, or with `statusCode: 429` to have the call tried again.
+
+For a translation API that takes only plain sentences, `sentenceModel` from `blank-translation/local` splits the messages and puts the answers back together:
+
+```ts
+import { sentenceModel } from 'blank-translation/local';
+
+const model = sentenceModel((sentences, { from, to, signal }) =>
+  myApi.translate(sentences, { from, to, signal }),
+);
+```
 
 ## Check a translation yourself
 

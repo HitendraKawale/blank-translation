@@ -1,4 +1,5 @@
 import { checkTranslation, type Issue } from './check/check.ts';
+import { isShortLabel } from './split.ts';
 
 export type SourceMessage = {
   readonly id: string;
@@ -21,10 +22,21 @@ export type ModelRequest = {
   readonly instructions?: string;
   /** Aborted when the command stops or gives up on this call. Pass it to your HTTP client. */
   readonly signal?: AbortSignal;
+  /**
+   * True when a later model takes what this one leaves out. A small model can then leave out the
+   * texts it would likely get wrong, such as a two-word label that needs its context.
+   */
+  readonly hasFallback?: boolean;
 };
 
 /** Translates a batch and returns the text for each `id`. Leave out an id that could not be translated. */
-export type Model = (request: ModelRequest) => Promise<Readonly<Record<string, string>>>;
+export type Model = {
+  (request: ModelRequest): Promise<Readonly<Record<string, string>>>;
+  /** Runs on this computer. The command sends it one batch at a time, without a time limit. */
+  readonly local?: boolean;
+  /** False for a model that cannot read `context`. A label of one or two words it translates waits for review. */
+  readonly usesContext?: boolean;
+};
 
 export type TranslateResult =
   | {
@@ -43,7 +55,8 @@ export type TranslateResult =
     };
 
 export type TranslateOptions = {
-  readonly model: Model;
+  /** One model, or several tried in order: a text that one leaves out or gets wrong goes to the next. */
+  readonly model: Model | readonly Model[];
   readonly from: string;
   readonly to: string;
   readonly messages: readonly SourceMessage[];
@@ -93,34 +106,82 @@ export async function translateMessages(options: TranslateOptions): Promise<Tran
 
 async function translateBatch(
   batch: readonly SourceMessage[],
-  { model, from, to, instructions }: TranslateOptions,
+  options: TranslateOptions,
 ): Promise<TranslateResult[]> {
+  const models: readonly Model[] = Array.isArray(options.model) ? options.model : [options.model];
   const results: TranslateResult[] = [];
+  const attempts = new Map<string, number>();
   let open: ModelMessage[] = [...batch];
-  for (let attempts = 1; open.length > 0; attempts++) {
-    const last = attempts === MAX_ATTEMPTS;
+  for (const [index, model] of models.entries()) {
+    if (!open.length) break;
+    open = await askModel(open, model, index < models.length - 1, options, results, attempts);
+  }
+  return results;
+}
+
+/**
+ * Asks one model until every text is saved or failed. With a model after it, a text that this one
+ * leaves out, gets rejected three times, or loses to an error is returned for the next model.
+ */
+async function askModel(
+  start: readonly ModelMessage[],
+  model: Model,
+  hasFallback: boolean,
+  { from, to, instructions }: TranslateOptions,
+  results: TranslateResult[],
+  attempts: Map<string, number>,
+): Promise<ModelMessage[]> {
+  const left: ModelMessage[] = [];
+  let open = [...start];
+  for (let round = 1; open.length > 0; round++) {
+    const last = round === MAX_ATTEMPTS;
+    for (const { id } of open) attempts.set(id, (attempts.get(id) ?? 0) + 1);
+    const tries = (id: string) => attempts.get(id) ?? round;
     let answers: Readonly<Record<string, string>>;
     try {
-      const request = { from, to, messages: open, ...(instructions ? { instructions } : {}) };
+      const request = {
+        from,
+        to,
+        messages: open,
+        ...(instructions ? { instructions } : {}),
+        ...(hasFallback ? { hasFallback } : {}),
+      };
       // A model function can return anything, so the type is only a promise.
       answers = (await model(request)) ?? {};
     } catch (error) {
       // The model helper has its own retries. One failed batch must not lose the others.
-
+      if (hasFallback) return [...left, ...open];
       const reason = `the model call failed: ${describeError(error)}`;
       for (const { id, rejected } of open) {
-        results.push({ id, status: 'failed', reason, issues: rejected?.issues ?? [], attempts });
+        results.push({
+          id,
+          status: 'failed',
+          reason,
+          issues: rejected?.issues ?? [],
+          attempts: tries(id),
+        });
       }
       break;
     }
     const again: ModelMessage[] = [];
     for (const message of open) {
-      const { id, source, context } = message;
+      const { id, source, context, rejected } = message;
       const target = Object.hasOwn(answers, id) ? answers[id] : undefined;
       if (typeof target !== 'string') {
-        if (last) {
+        // A model that leaves a text out once will leave it out again. The next one may not.
+        if (hasFallback) left.push(message);
+        else if (last && rejected) {
+          const reason = 'every answer was rejected';
+          results.push({
+            id,
+            status: 'failed',
+            reason,
+            issues: rejected.issues,
+            attempts: tries(id),
+          });
+        } else if (last) {
           const reason = 'the model gave no answer';
-          results.push({ id, status: 'failed', reason, issues: [], attempts });
+          results.push({ id, status: 'failed', reason, issues: [], attempts: tries(id) });
         } else again.push(message);
         continue;
       }
@@ -132,16 +193,30 @@ async function translateBatch(
         ...(context ? { context } : {}),
       });
       if (verdict !== 'reject') {
-        const status = verdict === 'accept' ? 'accepted' : 'review';
-        results.push({ id, status, target, issues, attempts });
-      } else if (last) {
+        // "Search messages" became "search shipments" in Polish: a correct sentence with the wrong sense.
+        const guessed = model.usesContext === false && isShortLabel(source);
+        const all: Issue[] = guessed
+          ? [
+              ...issues,
+              {
+                severity: 'review',
+                code: 'no-context',
+                detail: 'a short label translated without its context',
+              },
+            ]
+          : [...issues];
+        const status = verdict === 'accept' && !guessed ? 'accepted' : 'review';
+        results.push({ id, status, target, issues: all, attempts: tries(id) });
+      } else if (!last) again.push({ ...message, rejected: { target, issues } });
+      else if (hasFallback) left.push({ ...message, rejected: { target, issues } });
+      else {
         const reason = 'every answer was rejected';
-        results.push({ id, status: 'failed', reason, issues, attempts });
-      } else again.push({ ...message, rejected: { target, issues } });
+        results.push({ id, status: 'failed', reason, issues, attempts: tries(id) });
+      }
     }
     open = again;
   }
-  return results;
+  return left;
 }
 
 const describeError = (error: unknown): string =>

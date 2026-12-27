@@ -144,6 +144,13 @@ describe('checkTranslation', () => {
       'de',
       'accept',
     ],
+    [
+      'a model that did not stop',
+      'Team inbox',
+      'Team-Inbox Team Team Inbox Team Team Inbox Team Inbox Ekipi Ekipi',
+      'de',
+      'reject',
+    ],
     ['only variables left', '{home} vs {away}', '{home} : {away}', 'de', 'review'],
     ['empty answer', 'Save', '', 'de', 'reject'],
   ])('%s', (_, source, target, locale, expected) => {
