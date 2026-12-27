@@ -1,4 +1,5 @@
 import { checkTranslation, type Issue } from './check/check.ts';
+import { type Terms, termsIn } from './check/terms.ts';
 import { isShortLabel } from './split.ts';
 
 export type SourceMessage = {
@@ -20,6 +21,8 @@ export type ModelRequest = {
   readonly messages: readonly ModelMessage[];
   /** Your own style rules, from the setup file. */
   readonly instructions?: string;
+  /** Glossary words for these texts: each source word with the words allowed in the target language. */
+  readonly terms?: Readonly<Record<string, readonly string[]>>;
   /** Aborted when the command stops or gives up on this call. Pass it to your HTTP client. */
   readonly signal?: AbortSignal;
   /**
@@ -61,6 +64,8 @@ export type TranslateOptions = {
   readonly to: string;
   readonly messages: readonly SourceMessage[];
   readonly instructions?: string;
+  /** The glossary for `to`. A translation without a required word gets another try, then waits for review. */
+  readonly terms?: Terms;
   /** Called after each batch, so that finished work can be saved before the next one. */
   readonly onBatch?: (results: readonly TranslateResult[]) => void | Promise<void>;
 };
@@ -122,21 +127,32 @@ async function translateBatch(
 /**
  * Asks one model until every text is saved or failed. With a model after it, a text that this one
  * leaves out, gets rejected three times, or loses to an error is returned for the next model.
+ *
+ * An answer without a glossary word is rejected while another try or another model is left. It is
+ * still a translation, so when none is left it is saved for review instead of failing.
  */
 async function askModel(
   start: readonly ModelMessage[],
   model: Model,
   hasFallback: boolean,
-  { from, to, instructions }: TranslateOptions,
+  { from, to, instructions, terms }: TranslateOptions,
   results: TranslateResult[],
   attempts: Map<string, number>,
 ): Promise<ModelMessage[]> {
   const left: ModelMessage[] = [];
+  const fail = (message: ModelMessage, reason: string, issues: readonly Issue[]) => {
+    const { id, rejected } = message;
+    // Only an answer held back for a missing glossary word has no rejecting issue.
+    if (rejected?.issues.every((issue) => issue.severity === 'review')) {
+      const { target, issues: held } = rejected;
+      results.push({ id, status: 'review', target, issues: held, attempts: tries(id) });
+    } else results.push({ id, status: 'failed', reason, issues, attempts: tries(id) });
+  };
+  const tries = (id: string) => attempts.get(id) ?? 1;
   let open = [...start];
   for (let round = 1; open.length > 0; round++) {
     const last = round === MAX_ATTEMPTS;
     for (const { id } of open) attempts.set(id, (attempts.get(id) ?? 0) + 1);
-    const tries = (id: string) => attempts.get(id) ?? round;
     let answers: Readonly<Record<string, string>>;
     try {
       const request = {
@@ -144,6 +160,7 @@ async function askModel(
         to,
         messages: open,
         ...(instructions ? { instructions } : {}),
+        ...glossary(open, terms),
         ...(hasFallback ? { hasFallback } : {}),
       };
       // A model function can return anything, so the type is only a promise.
@@ -152,15 +169,7 @@ async function askModel(
       // The model helper has its own retries. One failed batch must not lose the others.
       if (hasFallback) return [...left, ...open];
       const reason = `the model call failed: ${describeError(error)}`;
-      for (const { id, rejected } of open) {
-        results.push({
-          id,
-          status: 'failed',
-          reason,
-          issues: rejected?.issues ?? [],
-          attempts: tries(id),
-        });
-      }
+      for (const message of open) fail(message, reason, message.rejected?.issues ?? []);
       break;
     }
     const again: ModelMessage[] = [];
@@ -170,19 +179,9 @@ async function askModel(
       if (typeof target !== 'string') {
         // A model that leaves a text out once will leave it out again. The next one may not.
         if (hasFallback) left.push(message);
-        else if (last && rejected) {
-          const reason = 'every answer was rejected';
-          results.push({
-            id,
-            status: 'failed',
-            reason,
-            issues: rejected.issues,
-            attempts: tries(id),
-          });
-        } else if (last) {
-          const reason = 'the model gave no answer';
-          results.push({ id, status: 'failed', reason, issues: [], attempts: tries(id) });
-        } else again.push(message);
+        else if (last && rejected) fail(message, 'every answer was rejected', rejected.issues);
+        else if (last) fail(message, 'the model gave no answer', []);
+        else again.push(message);
         continue;
       }
       const { verdict, issues } = checkTranslation({
@@ -191,8 +190,10 @@ async function askModel(
         locale: to,
         sourceLocale: from,
         ...(context ? { context } : {}),
+        ...(terms ? { terms } : {}),
       });
-      if (verdict !== 'reject') {
+      const retry = issues.some((issue) => issue.code === 'term-missing') && (!last || hasFallback);
+      if (verdict !== 'reject' && !retry) {
         // "Search messages" became "search shipments" in Polish: a correct sentence with the wrong sense.
         const guessed = model.usesContext === false && isShortLabel(source);
         const all: Issue[] = guessed
@@ -209,14 +210,21 @@ async function askModel(
         results.push({ id, status, target, issues: all, attempts: tries(id) });
       } else if (!last) again.push({ ...message, rejected: { target, issues } });
       else if (hasFallback) left.push({ ...message, rejected: { target, issues } });
-      else {
-        const reason = 'every answer was rejected';
-        results.push({ id, status: 'failed', reason, issues, attempts: tries(id) });
-      }
+      else fail(message, 'every answer was rejected', issues);
     }
     open = again;
   }
   return left;
+}
+
+/** The glossary words that the texts of this request contain, for the model to use. */
+function glossary(
+  messages: readonly ModelMessage[],
+  terms: Terms | undefined,
+): { terms?: Readonly<Record<string, readonly string[]>> } {
+  if (!terms) return {};
+  const used = Object.fromEntries(messages.flatMap(({ source }) => termsIn(source, terms)));
+  return Object.keys(used).length ? { terms: used } : {};
 }
 
 const describeError = (error: unknown): string =>

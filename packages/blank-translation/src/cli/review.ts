@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
+import type { Terms } from '../check/terms.ts';
+import { termsOf } from '../config.ts';
 import type { LocaleEntry } from '../locales.ts';
 import {
   type CommandInput,
@@ -54,7 +56,13 @@ export const review = Effect.fn('review')(function* (input: ReviewInput) {
           .map(([id, entry]) => ({
             id,
             entry,
-            issues: issuesOf(entry, locale, config.sourceLocale, contextOf(id)),
+            issues: issuesOf(
+              entry,
+              locale,
+              config.sourceLocale,
+              contextOf(id),
+              termsOf(config, locale).terms,
+            ),
           })),
       );
     }
@@ -165,11 +173,18 @@ function issuesOf(
   locale: string,
   sourceLocale: string,
   context: string | undefined,
+  terms: Terms | undefined,
 ): Issue[] {
   try {
     return [
-      ...checkTranslation({ source, target, locale, sourceLocale, ...(context ? { context } : {}) })
-        .issues,
+      ...checkTranslation({
+        source,
+        target,
+        locale,
+        sourceLocale,
+        ...(context ? { context } : {}),
+        ...(terms ? { terms } : {}),
+      }).issues,
     ];
   } catch (error) {
     return [{ severity: 'reject', code: 'malformed', detail: (error as Error).message }];

@@ -2,7 +2,11 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { expect, test } from 'vitest';
 import { aiSdk } from '../src/ai-sdk.ts';
 
-type Prompt = { messages: { id: string; text: string }[]; pluralForms: string[] };
+type Prompt = {
+  messages: { id: string; text: string }[];
+  pluralForms: string[];
+  terms?: Record<string, string[]>;
+};
 type Answer = { id: string; text: string }[];
 
 /** An AI SDK model that answers with what `reply` returns. */
@@ -59,4 +63,15 @@ test('names the plural forms of the language', async () => {
     }),
   )(request);
   expect(forms.sort()).toEqual(['few', 'many', 'one', 'other']);
+});
+
+test('sends the glossary words of the request', async () => {
+  let seen: Prompt['terms'];
+  await aiSdk(
+    model((prompt) => {
+      seen = prompt.terms;
+      return [];
+    }),
+  )({ ...request, terms: { withdraw: ['odstąp'] } });
+  expect(seen).toEqual({ withdraw: ['odstąp'] });
 });

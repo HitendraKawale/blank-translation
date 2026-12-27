@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
 import { formsInOrder } from '../check/plural.ts';
+import { termsOf } from '../config.ts';
 import { isLoopback, TOKEN_ENV } from '../dev.ts';
 import { type ChoiceKind, type MessageNode, parseMessage, printMessage } from '../message.ts';
 import type { FoundMessage } from '../transform/transform.ts';
@@ -245,6 +246,7 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
       locale,
       sourceLocale: config.sourceLocale,
       context: modelContext(text),
+      ...termsOf(config, locale),
     });
 
   const save = async (locale: string, id: string, edit: Edit, approve: boolean) => {

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Deferred, Effect, type Layer } from 'effect';
 import { NO_LOCAL_MODEL } from '../build.ts';
 import { checkTranslation } from '../check/check.ts';
-import type { BlankTranslation } from '../config.ts';
+import { type BlankTranslation, termsOf } from '../config.ts';
 import type { LocaleEntry } from '../locales.ts';
 import type { FoundMessage } from '../transform/transform.ts';
 import { type Model, type TranslateResult, translateMessages } from '../translate.ts';
@@ -138,6 +138,7 @@ const translateLocale = Effect.fn('translateLocale')(function* (
         from: config.sourceLocale,
         to: locale,
         ...(config.instructions ? { instructions: config.instructions } : {}),
+        ...termsOf(config, locale),
         messages: missing.map((m) => ({ id: m.id, source: m.source, context: modelContext(m) })),
         // Saved after each batch, so an interrupted run does not pay twice.
         onBatch: (batch) => {
@@ -234,6 +235,7 @@ export const check = Effect.fn('check')(function* (input: CommandInput) {
         locale,
         sourceLocale: config.sourceLocale,
         context: modelContext(message),
+        ...termsOf(config, locale),
       });
       if (verdict !== 'reject') continue;
       problems++;
