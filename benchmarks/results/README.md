@@ -84,7 +84,7 @@ Model: `Xenova/opus-mt-en-*`.
 | es | 84% (56/67) | 69% (46/67) | 81% (57/70) | 9 of 46 | 54.2 | 74.0 |
 | fr | 84% (56/67) | 66% (44/67) | 87% (61/70) | 4 of 44 | 67.1 | 72.7 |
 | hi | 93% (62/67) | 70% (47/67) | 40% (25/63) | 25 of 47 | 34.5 |  |
-| ja | 93% (62/67) | 63% (42/67) | 3% (2/69) | 35 of 42 | 6.1 |  |
+| ja | Opus-MT has no usable Japanese model | | | | | |
 | ko | Opus-MT has no model from en to ko, or it could not be downloaded | | | | | |
 | pl | Opus-MT has no model from en to pl, or it could not be downloaded | | | | | |
 | ru | 93% (62/67) | 75% (50/67) | 67% (48/72) | 16 of 50 | 52.8 |  |
@@ -101,32 +101,31 @@ Rates come from the reference sentences, after the model is loaded. Load time is
 | es | 0.8 | 2.5 | 10.8 | 831 | 114 |
 | fr | 1.1 | 2.8 | 12.0 | 802 | 108 |
 | hi | 0.7 | 2.7 | 10.9 | 811 | 111 |
-| ja | 1.0 | 3.6 | 15.3 | 710 | 94 |
 | ru | 0.7 | 2.9 | 12.1 | 809 | 112 |
 | zh | 1.0 | 2.2 | 9.4 | 911 | 114 |
 
 A whole app translated from nothing, at an assumed 40 characters per message. Later runs translate only new and changed text.
 
-| Messages | Wall time, 1 language | Wall time, 8 languages | CPU hours, 8 languages |
+| Messages | Wall time, 1 language | Wall time, 7 languages | CPU hours, 7 languages |
 | --- | --- | --- | --- |
-| 300 | 32 s | 4 min | 0.30 |
-| 3,000 | 5 min | 43 min | 3.03 |
-| 30,000 | 54 min | 7.2 h | 30.29 |
+| 300 | 31 s | 4 min | 0.25 |
+| 3,000 | 5 min | 36 min | 2.52 |
+| 30,000 | 51 min | 6.0 h | 25.19 |
 
 ### Checks passed by suite
 
 A suite without checks shows how many of its texts were saved.
 
-| Suite | ar | de | es | fr | hi | ja | ru | zh |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| legal | 69% (9/13) | 100% (18/18) | 83% (15/18) | 94% (17/18) | 46% (6/13) | 0% (0/15) | 94% (16/17) | 87% (13/15) |
-| business | 59% (10/17) | 95% (19/20) | 90% (18/20) | 95% (19/20) | 44% (8/18) | 11% (2/19) | 85% (17/20) | 53% (10/19) |
-| plurals | 100% (4/4) | 100% (4/4) | 100% (1/1) | 100% (1/1) | 100% (4/4) | 0% (0/4) | 100% (4/4) | 100% (4/4) |
-| markup | 1 of 6 saved | 2 of 6 saved | 2 of 6 saved | 1 of 6 saved | 0 of 6 saved | 0 of 6 saved | 2 of 6 saved | 1 of 6 saved |
-| labels | 0% (0/6) | 56% (5/9) | 56% (5/9) | 44% (4/9) | 67% (4/6) | 0% (0/9) | 56% (5/9) | 44% (4/9) |
-| terms | 18% (2/11) | 82% (9/11) | 82% (9/11) | 100% (11/11) | 0% (0/11) | 0% (0/11) | 9% (1/11) | 27% (3/11) |
-| tone | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 0% (0/1) | 100% (1/1) | 100% (1/1) |
-| embedded | 40% (4/10) | 90% (9/10) | 80% (8/10) | 80% (8/10) | 20% (2/10) | 0% (0/10) | 40% (4/10) | 50% (5/10) |
+| Suite | ar | de | es | fr | hi | ru | zh |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| legal | 69% (9/13) | 100% (18/18) | 83% (15/18) | 94% (17/18) | 46% (6/13) | 94% (16/17) | 87% (13/15) |
+| business | 59% (10/17) | 95% (19/20) | 90% (18/20) | 95% (19/20) | 44% (8/18) | 85% (17/20) | 53% (10/19) |
+| plurals | 100% (4/4) | 100% (4/4) | 100% (1/1) | 100% (1/1) | 100% (4/4) | 100% (4/4) | 100% (4/4) |
+| markup | 1 of 6 saved | 2 of 6 saved | 2 of 6 saved | 1 of 6 saved | 0 of 6 saved | 2 of 6 saved | 1 of 6 saved |
+| labels | 0% (0/6) | 56% (5/9) | 56% (5/9) | 44% (4/9) | 67% (4/6) | 56% (5/9) | 44% (4/9) |
+| terms | 18% (2/11) | 82% (9/11) | 82% (9/11) | 100% (11/11) | 0% (0/11) | 9% (1/11) | 27% (3/11) |
+| tone | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 100% (1/1) |
+| embedded | 40% (4/10) | 90% (9/10) | 80% (8/10) | 80% (8/10) | 20% (2/10) | 40% (4/10) | 50% (5/10) |
 
 ### Form of "you"
 
@@ -292,41 +291,6 @@ Every translation the checker accepted although a check failed. These would ship
 | opus-mt | hi | embedded/one-time-code | keep 482913; digits (lost 482913) | आपका कोड 4813 है. यह 10 मिनट में समय समाप्त हो गया है. |
 | opus-mt | hi | embedded/api-key | keep sk_live_ | एपीआई कुंजी का प्रयोग करें जो कि  पहिले से मौजूद है _sk_ |
 | opus-mt | hi | embedded/mixed-quote | keep wireless headphones | इलेक्ट्रॉनिक सहायताओं में "स्टिफ़ोटल फोन" के लिए खोज परिणाम. |
-| opus-mt | ja | legal/accept-terms | term terms; term privacy | あなた がた は うわべ の 者, すなわち, わたし たち の 宗族 の 告 を す べ き 手紙 で, クレスケ な 心 で わたし たち の 告白 する こと を 認め て い る. |
-| opus-mt | ja | legal/withdraw-consent | term consent | その 時 に は, あなた は 何 も 欺 か な けれ ば な ら な い. 軽々しくして,悪い話をこない前にひきだしてなし遂げる. |
-| opus-mt | ja | legal/legal-basis | digits (lost 6, 1); term GDPR | わたしたちは,あなたの航海の下に,シャフクシの行を,かつ準備をした. 今まで,あなたがたの部分はめい育てられた. |
-| opus-mt | ja | legal/termination | digits (lost 30); term terminate | もし その 場合 に, この 航海 が 危険 の 日 に 書 か れ て い る の だ から, 盗賊 の 意 を 知 っ て い る 場合 が あ ろ う. |
-| opus-mt | ja | legal/liability-cap | term liability | それ から ビグリオ (彼 ら は, わたし たち の 律法 に よ っ て 伝え られ た, 十二 か月 の 間, あなた がた に 支払 わ な い で あ ろ う.) |
-| opus-mt | ja | legal/governing-law | term Berlin; term Germany | これ は 宣告 と し て, 六十 分 の 一 を 収入 る 混乱 の 律法 に よ っ て 世 を 治め た もの で あ る. 大庭 の 庭 は 欠乏 を 失 い, 監督 は しぼ む. |
-| opus-mt | ja | legal/complaint | term supervisory authority | あなた は 正し い 懲 しめ を も っ て, 堅 い 騒ぎ を 忍 ん だ. |
-| opus-mt | ja | legal/payment-obligation | digits (lost 14); term invoice | 収穫 の あ る とおり, クミラ は 満二 日 の 間 の あいだ 買いもど す こと が でき る. |
-| opus-mt | ja | legal/company-register | keep Acme GmbH; keep HRB 123456 B | サムガム は 寄 れ て, クムミクム に 至 る まで の こと が  あ っ た. すなわち ササクメシ び と の 腰 に は 寄 り, クン ・ タク の 下 に あ る. |
-| opus-mt | ja | business/iban | keep DE89 3704 0044 0532 0130 00; digits (lost 89370400440532013000) | 祈 っ て い る こと を お 願 い し なさ い. すなわち, スア, オク, ロデ, マッカデ, タ, プデ, マッカデ, 魔術, 魔術 など に つ い て 祈 り なさ い. |
-| opus-mt | ja | business/vat-id | keep DE123456789 | われ ら の 君 は スキム, クミン, シャン, キシ マデラ で あ る. |
-| opus-mt | ja | business/address | keep Acme Logistics GmbH; keep Friedrichstraße 123; keep 10117 | ホリム に 曲 り, ガサム, タハム, ベテリ, ロデ, カルム, フデム, カナフル ・ カシャン に 帰 れ た. |
-| opus-mt | ja | business/payment-terms | digits (lost 30, 1.5) | 忍耐 は 錬達 を かつ 忍耐 し, 錬 達 は 限り な く, 網 を 設け る. ミカルカ の 豊か な 家令 は ペルクス に 至 り, クワン を 打 つ ため に, まじり を 設け る の に 暴力 を 用い る. |
-| opus-mt | ja | business/us-date | keep A-48213 | カクナ, コンパテ, カデ, カメリ, タハテ, カッタ, アン カメテ で あ る. |
-| opus-mt | ja | business/free-shipping | digits (lost 50); term dollars | ここで人々にり上げてミクロを並べ, |
-| opus-mt | ja | business/vat-included | digits (lost 19); term VAT | すべて の 価 は, 尊 い 宝 で あ っ て, 心 に 借り が あ る. |
-| opus-mt | ja | business/contact | keep billing@acme.example; digits (lost 49301234567) | あなた がた の あいさつ は, いり立 つ こと が でき る か. クロデ,クタ,デタ,タハルマ,意,堅固なことをみて,クタハレオン,タパト,タハンなどの材である. |
-| opus-mt | ja | business/refund-window | digits (lost 5, 7); term business days | 忍耐 は 錬達 の うち に とどま り, 旅路 に 重 く な る. |
-| opus-mt | ja | business/quantity-discount | digits (lost 3, 15) | 盗み と 料理 人 は, もはや  』. |
-| opus-mt | ja | plurals/gender-reply | term comment | {gender, select, female {これ は, あなた がた が 従順 で あ る こと を, 証明 し て い る ため で あ る.} male {神 は, あなた がた が 義 と さ れ る こと を, キリスト に よ っ て 証明 し て い る ため で あ る.} other {そして, 彼 ら に よ っ て, あなた がた の 従順 な 結果 を, あがな っ て くれ た の で あ る.}} |
-| opus-mt | ja | terms/wallets | keep Apple Pay; keep Google Pay | プレアデス や 水晶 を も っ て 行 く こと が でき る. |
-| opus-mt | ja | terms/linear | keep Notion; keep Slack; keep Linear | クミン を 用い, クタ な い 所 に  before クミン を 張 ら な い. |
-| opus-mt | ja | terms/stripe | keep Stripe | マッテ ・ スクスキコ は すべて の 実 を 取り入れ る. |
-| opus-mt | ja | terms/github | keep GitHub | あなた の 暴虐 な はかりごと を, だて に つ い て の 交わり を し て は な ら な い. |
-| opus-mt | ja | terms/command | keep npm install | 薄 い ん で, や に  against二 つ を ま き, クミン に 使 う. |
-| opus-mt | ja | terms/shortcut | term shortcut | プテ を 開 い て 人々 に 命 じ, 公平 を 開 く こと を. |
-| opus-mt | ja | terms/plan-name | keep Pro | マグリオテパト に は ベノン を 打 つ こと を し な い で あ ろ う. |
-| opus-mt | ja | terms/domain | keep docs.acme.dev | モナ は 欺 き, 憤 り は 偽り を な し, 高命 の 時 は 命令 を うけ る. |
-| opus-mt | ja | tone/password-rule | digits (lost 12) | あなた の 二 くびき の 二 分 の 一 は い な けれ ば な ら な い. |
-| opus-mt | ja | embedded/version | digits (lost 2.4, 1); keep 2.4.1 | カルネ, さや ベネム, 去 れ, 憤 る こと は 情 深 い こと で あ る. |
-| opus-mt | ja | embedded/file-and-email | keep report_2026.pdf; keep finance@acme.example | そして,  先 の 者 に 報 い, 帆柱 の あ る 所 を 送 っ て くださ い. 生マ, クミン まで も その まま に し て や り, |
-| opus-mt | ja | embedded/one-time-code | keep 482913; digits (lost 482913, 10) | あなた の 築 か れ た 酒 は, ヂア, メル まで 及 ん だ. それはアビムでは寄り,ヤハヅリムであった. |
-| opus-mt | ja | embedded/api-key | keep sk_live_ | また, 水 の おもて に, 冷た の かぎ を 放 つ かぎ を 投げ捨て る. |
-| opus-mt | ja | embedded/temperature | digits (lost 21); term Dubai | (それをきたならば,ラマン・カラケリムにいた. |
-| opus-mt | ja | embedded/mixed-quote | keep wireless headphones | そのかしらはエル・パランにおいて,その頭になんの飾りをしなければならない. |
 | opus-mt | ru | legal/legal-basis | term GDPR | Мы обрабатываем ваши личные данные согласно статье 6(1)(b) ВВП, чтобы выполнить наш контракт с вами. |
 | opus-mt | ru | business/address | keep Friedrichstraße 123 | Отправьте обратно в Acme Logistics GmbH, Фридрихстрайте 123, 10117 Берлин, Германия. |
 | opus-mt | ru | business/us-date | avoid US date order | Приказ A-48213 отправлен 03/04/2026. |
