@@ -132,9 +132,14 @@ test('keeps what another person or program saves while it runs', async () => {
 
 test('refuses to run twice at the same time, and cleans up after a killed run', async () => {
   await page('<T>Save</T>');
+  // The model takes a moment, so the second run meets the lock instead of starting after the first ends.
+  const slow: Model = async (request) => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return german(request);
+  };
   const results = await Promise.allSettled([
-    translateCommand(options()),
-    translateCommand(options()),
+    translateCommand(options(slow)),
+    translateCommand(options(slow)),
   ]);
   expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
   expect(asked).toEqual(['Save']);

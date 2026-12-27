@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { open, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { link, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadLocaleFile } from '../locale-files.ts';
@@ -91,10 +91,12 @@ export async function withLock<Result>(
 }
 
 async function takeLock(path: string): Promise<void> {
+  // The lock appears with the process number already in it, in one step. A lock created empty and
+  // written after could be read in between, look abandoned, and be deleted by a second run.
+  const ready = `${path}.${randomUUID()}`;
+  await writeFile(ready, String(process.pid));
   try {
-    const file = await open(path, 'wx');
-    await file.writeFile(String(process.pid));
-    await file.close();
+    await link(ready, path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     const owner = Number(await readFile(path, 'utf8').catch(() => ''));
@@ -106,6 +108,8 @@ async function takeLock(path: string): Promise<void> {
     // Left behind by a run that was killed.
     await rm(path, { force: true });
     await takeLock(path);
+  } finally {
+    await rm(ready, { force: true });
   }
 }
 
