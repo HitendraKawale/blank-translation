@@ -29,6 +29,7 @@ function program(command: Command, values: Values) {
       dryRun,
       ...(values.locale ? { locales: values.locale } : {}),
       ...(values.prune ? { prune: true } : {}),
+      ...(values['local-only'] ? { localOnly: true } : {}),
     };
     if (command === 'translate') {
       return yield* translate(input).pipe(
