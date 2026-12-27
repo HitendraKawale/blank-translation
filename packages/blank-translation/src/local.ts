@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { BlankTranslationError } from './errors.ts';
-import { type Split, splitMessage } from './split.ts';
+import { isShortLabel, type Split, splitMessage } from './split.ts';
 import type { Model } from './translate.ts';
 
 /** Translates plain sentences and returns one translation for each, in the same order. */
@@ -61,13 +62,8 @@ export function sentenceModel(
     }
     return answers;
   };
-  return Object.assign(model, { local });
-}
-
-/** "Receive" or "Search messages": a translation model picks a sense without seeing the context. */
-function isShortLabel(source: string): boolean {
-  if (/[{<]/.test(source)) return false;
-  return (source.match(/\p{L}+/gu) ?? []).length <= 2;
+  // A sentence translator never sees the context, so a short label it translates waits for review.
+  return Object.assign(model, { local, usesContext: false });
 }
 
 export type LocalModelOptions = {
@@ -95,8 +91,6 @@ const NLLB_MODEL = 'Xenova/nllb-200-distilled-600M';
 const NLLB_LICENCE =
   'NLLB-200 is licensed CC-BY-NC 4.0: its translations may not be used commercially. ' +
   "For a commercial app, use localModel({ engine: 'opus-mt' }) or a hosted model.";
-// Sentences per call. Smaller groups let an interrupted run stop sooner.
-const GROUP = 8;
 
 /**
  * Translates on this computer, with no API key and no cost. Needs `@huggingface/transformers`.
@@ -120,13 +114,15 @@ export function localModel(options: LocalModelOptions = {}): Model {
     let found = pipelines.get(name);
     if (!found) {
       library ??= importTransformers();
+      // Transformers reports a download also for a file it reads from the cache.
+      const cached = existsSync(join(cacheDir, name));
       found = library.then(async ({ env, pipeline }) => {
         env.cacheDir = cacheDir;
         const loaded = await pipeline('translation', name, {
           dtype: 'q8',
           device: 'cpu',
           progress_callback: (event: { status?: string }) => {
-            if (event.status === 'download') {
+            if (event.status === 'download' && !cached) {
               tell(`Downloading ${name} to ${cacheDir}. This happens once.`);
             }
           },
@@ -169,11 +165,14 @@ export function localModel(options: LocalModelOptions = {}): Model {
         );
       });
       const out: string[] = [];
-      for (let i = 0; i < sentences.length; i += GROUP) {
+      // One sentence per call. In a batch, transformers.js pads the shorter sentences, and NLLB then
+      // answers every sentence after the first with a loop of words from other languages.
+      for (const sentence of sentences) {
         signal?.throwIfAborted();
-        const group = sentences.slice(i, i + GROUP);
-        const results = await translator(group, settings);
-        out.push(...results.map((result) => result.translation_text));
+        // A loop stops here instead of running for minutes. App text is short.
+        const limit = Math.min(512, 32 + sentence.length * 2);
+        const [result] = await translator([sentence], { ...settings, max_new_tokens: limit });
+        out.push(result?.translation_text ?? '');
       }
       return out;
     });

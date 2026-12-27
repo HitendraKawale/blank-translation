@@ -245,7 +245,7 @@ The local model leaves these texts to the next model in the list:
 - A label of one or two words, such as "Receive", whose meaning depends on its context.
 - An answer that the checks rejected.
 
-Without a model after it, the local model also translates the short labels, and the other texts fail with their reason.
+Without a model after it, the local model also translates the short labels, but they wait for review: in tests, NLLB turned "Search messages" into "search shipments" in Polish. The other texts fail with their reason.
 
 The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model.
 

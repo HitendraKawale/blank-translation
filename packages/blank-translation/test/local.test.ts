@@ -78,6 +78,20 @@ describe('sentenceModel', () => {
     expect(answers).toEqual({ label: '[de] Receive' });
   });
 
+  test('alone, a short label it translates waits for review', async () => {
+    const results = await translateMessages({
+      model: sentenceModel(async () => ['Suchmeldungen']),
+      from: 'en',
+      to: 'de',
+      messages: [{ id: 'label', source: 'Search messages' }],
+    });
+    expect(results[0]).toMatchObject({
+      status: 'review',
+      target: 'Suchmeldungen',
+      issues: [{ code: 'no-context' }],
+    });
+  });
+
   test('a translator that loses a sentence fails the call instead of shifting the texts', async () => {
     const short: SentenceTranslator = async (sentences) => sentences.slice(1);
     const model = sentenceModel(short);

@@ -20,6 +20,7 @@ export type IssueCode =
   | 'context-leaked'
   | 'repetition'
   | 'too-long'
+  | 'no-context'
   | 'choice-added'
   | 'choice-lost'
   | 'choice-kind'
@@ -160,8 +161,10 @@ function checkText(from: Side, to: Side, report: Report): void {
   }
   const before = longest(from.variants);
   const after = longest(to.variants);
+  // German can be three times as long as English. Five times is a model that did not stop.
   if (after > 60 && after > before * 3) {
-    report('review', 'too-long', `${after} characters from ${before}`);
+    const severity = after > before * 5 ? 'reject' : 'review';
+    report(severity, 'too-long', `${after} characters from ${before}`);
   }
 }
 

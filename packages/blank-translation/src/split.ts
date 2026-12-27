@@ -380,3 +380,9 @@ function written(n: number, locale: string): string[] {
   }).format(n);
   return [...new Set([plain, plain.replace('.', ','), local])];
 }
+
+/** "Receive" or "Search messages": a label whose sense depends on where it appears. */
+export function isShortLabel(source: string): boolean {
+  if (/[{<]/.test(source)) return false;
+  return (source.match(/\p{L}+/gu) ?? []).length <= 2;
+}

@@ -1,4 +1,5 @@
 import { checkTranslation, type Issue } from './check/check.ts';
+import { isShortLabel } from './split.ts';
 
 export type SourceMessage = {
   readonly id: string;
@@ -33,6 +34,8 @@ export type Model = {
   (request: ModelRequest): Promise<Readonly<Record<string, string>>>;
   /** Runs on this computer. The command sends it one batch at a time, without a time limit. */
   readonly local?: boolean;
+  /** False for a model that cannot read `context`. A label of one or two words it translates waits for review. */
+  readonly usesContext?: boolean;
 };
 
 export type TranslateResult =
@@ -190,8 +193,20 @@ async function askModel(
         ...(context ? { context } : {}),
       });
       if (verdict !== 'reject') {
-        const status = verdict === 'accept' ? 'accepted' : 'review';
-        results.push({ id, status, target, issues, attempts: tries(id) });
+        // "Search messages" became "search shipments" in Polish: a correct sentence with the wrong sense.
+        const guessed = model.usesContext === false && isShortLabel(source);
+        const all: Issue[] = guessed
+          ? [
+              ...issues,
+              {
+                severity: 'review',
+                code: 'no-context',
+                detail: 'a short label translated without its context',
+              },
+            ]
+          : [...issues];
+        const status = verdict === 'accept' && !guessed ? 'accepted' : 'review';
+        results.push({ id, status, target, issues: all, attempts: tries(id) });
       } else if (!last) again.push({ ...message, rejected: { target, issues } });
       else if (hasFallback) left.push({ ...message, rejected: { target, issues } });
       else {
