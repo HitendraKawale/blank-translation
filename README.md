@@ -195,6 +195,15 @@ The checks cover structure. They cannot tell you whether the meaning is right.
 
 In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.
 
+### When something goes wrong
+
+- **A wrong API key or model name stops the run once**, with the model's own message, and exits with 2. It does not repeat the error under every text.
+- **A rate limit, a server error or a call that takes longer than 90 seconds is tried again** after a pause, twice at most. A model call that fails after that fails only its batch. The other batches go on, and texts that fail for the same reason are listed under it once.
+- **Ctrl+C stops the model calls that are running** and keeps every batch that is saved. The next run continues where this one stopped.
+- **At most 6 model calls run at once, over all languages.** For a strict rate limit, set `concurrency: 2` in your setup file.
+
+Exit codes: 0 when everything worked, 1 when a text failed, 2 for a problem with the setup or the command, 130 when stopped.
+
 ## Page size in Next.js
 
 You keep one file per language, and the build puts each message only into the pages and scripts that show it. Text elsewhere in the app does not make a page larger. That matters on hosts that charge for every cached page they write.
@@ -217,14 +226,16 @@ A model is a function. It gets a batch of messages and returns the text for each
 ```ts
 import type { Model } from 'blank-translation';
 
-const model: Model = async ({ from, to, messages }) => {
+const model: Model = async ({ from, to, messages, signal }) => {
   const answers: Record<string, string> = {};
   for (const { id, source, context, rejected } of messages) {
-    answers[id] = await myModel({ from, to, source, context, rejected });
+    answers[id] = await myModel({ from, to, source, context, rejected, signal });
   }
   return answers;
 };
 ```
+
+Pass `signal` to your HTTP client. The command aborts it on Ctrl+C and when a call takes too long, so a stopped run does not keep paying for answers. Throw an error with `statusCode: 401` to stop the whole run, or with `statusCode: 429` to have the call tried again.
 
 ## Check a translation yourself
 

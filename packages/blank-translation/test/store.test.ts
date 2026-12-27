@@ -2,7 +2,17 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { LocaleStore, lockPath, withLock } from '../src/cli/store.ts';
+import { acquireLock, LocaleStore, lockPath, releaseLock } from '../src/cli/store.ts';
+
+/** Holds the lock of `directory` while `run` runs, as the commands do. */
+async function withLock<Result>(directory: string, run: () => Promise<Result>): Promise<Result> {
+  const path = await acquireLock(directory);
+  try {
+    return await run();
+  } finally {
+    await releaseLock(path);
+  }
+}
 
 let folder = '';
 beforeEach(async () => {

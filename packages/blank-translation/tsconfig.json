@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // The command's Effect classes cannot be declared this way. tsconfig.public.json keeps it for the public API.
+    "isolatedDeclarations": false,
     "types": ["node"],
     "jsx": "react-jsx",
     "lib": ["es2023", "dom"],

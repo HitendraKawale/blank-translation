@@ -18,7 +18,9 @@ const config: UserConfig = defineConfig({
   target: 'es2023',
   dts: true,
   // Bundlers must see these as separate modules: one is a client boundary, the app replaces the other.
-  deps: { neverBundle: [/^blank-translation\//, /^node:/] },
+  // Effect is compiled into the command's file. No entry that an app imports may contain it: see
+  // test/boundary.test.ts. Users install 0.4 MB instead of 62 MB, and no Effect type is public.
+  deps: { neverBundle: [/^blank-translation\//, /^node:/], alwaysBundle: [/^effect/] },
   publint: { level: 'error' },
   attw: { profile: 'esm-only', level: 'error' },
 });

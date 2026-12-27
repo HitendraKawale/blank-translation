@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  // The public entry points. Their types must be declared, so that the published .d.ts files are fast to build
+  // and say exactly what the code says. The command (src/cli) is not public and is checked by tsconfig.json.
+  "compilerOptions": { "isolatedDeclarations": true },
+  "include": [
+    "src/index.ts",
+    "src/ai-sdk.ts",
+    "src/vite.ts",
+    "src/next.ts",
+    "src/next-loader.ts",
+    "src/react/client.ts",
+    "src/react/react-server.ts",
+    "src/react/provider.ts",
+    "src/react/server.ts",
+    "src/react/request-missing.ts"
+  ]
+}

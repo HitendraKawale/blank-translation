@@ -43,7 +43,7 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest run",
-    "typecheck": "tsc && tsc -p tsconfig.runtime.json",
+    "typecheck": "tsc && tsc -p tsconfig.public.json && tsc -p tsconfig.runtime.json",
     "verify": "tla models/lock.tla.ts"
   },
   "engines": {
@@ -54,10 +54,12 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",
+    "@effect/vitest": "4.1.4",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.3.0",
     "ai": "7.1.20",
+    "effect": "4.1.4",
     "fast-check": "5.0.1",
     "next": "16.5.3",
     "publint": "0.3.25",

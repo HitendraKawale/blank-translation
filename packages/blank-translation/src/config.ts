@@ -20,6 +20,8 @@ export type Config<Locale extends string> = {
   readonly directory?: string;
   /** More folders with source code, such as a shared package: `['../../packages/ui/src']`. */
   readonly include?: readonly string[];
+  /** Model calls at the same time, over all languages together. Lower it for a strict rate limit. Default: 6. */
+  readonly concurrency?: number;
 };
 
 export type BlankTranslation<Locale extends string> = {
@@ -27,6 +29,9 @@ export type BlankTranslation<Locale extends string> = {
   readonly locales: readonly Locale[];
   readonly directory: string;
   readonly include: readonly string[];
+  readonly model: Model;
+  readonly instructions?: string;
+  readonly concurrency?: number;
   /** Translates messages from your source language and checks every answer. */
   translateMessages(input: {
     readonly to: Locale;
@@ -39,7 +44,7 @@ export type BlankTranslation<Locale extends string> = {
 export function blankTranslation<const Locale extends string>(
   config: Config<Locale>,
 ): BlankTranslation<Locale> {
-  const { locales, model, instructions, directory = 'locales', include = [] } = config;
+  const { locales, model, instructions, directory = 'locales', include = [], concurrency } = config;
   const sourceLocale: Locale = config.sourceLocale;
   const fail = (why: string): never => {
     throw new BlankTranslationError('invalid-config', why);
@@ -49,6 +54,8 @@ export function blankTranslation<const Locale extends string>(
   if (new Set(locales).size !== locales.length) fail('locales has the same locale twice');
   if (typeof model !== 'function')
     fail('model must be a function, such as aiSdk("provider/model")');
+  if (concurrency !== undefined && !(Number.isInteger(concurrency) && concurrency > 0))
+    fail('concurrency must be a whole number above 0');
   for (const locale of locales) {
     let known = false;
     try {
@@ -62,6 +69,9 @@ export function blankTranslation<const Locale extends string>(
     locales,
     directory,
     include,
+    model,
+    ...(instructions ? { instructions } : {}),
+    ...(concurrency ? { concurrency } : {}),
     translateMessages: ({ to, messages, onBatch }) =>
       translateMessages({
         model,
