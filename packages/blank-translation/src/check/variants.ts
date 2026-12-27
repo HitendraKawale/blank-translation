@@ -1,5 +1,6 @@
 import { BlankTranslationError } from '../errors.ts';
 import type { ChoiceKind, MessageNode } from '../message.ts';
+import { VARIABLE } from './meaning.ts';
 
 /** How often a tag appears with content and without it, and which tags contain it (-1 is the top level). */
 export type TagUse = { full: number; empty: number; parents: Set<number> };
@@ -49,7 +50,11 @@ function walk(nodes: readonly MessageNode[], start: Variant[], parent: number): 
         break;
       case 'variable':
       case 'count':
-        for (const v of variants) v.variables.set(node.name, (v.variables.get(node.name) ?? 0) + 1);
+        for (const v of variants) {
+          v.variables.set(node.name, (v.variables.get(node.name) ?? 0) + 1);
+          // Keeps the words on its two sides apart for the meaning checks. Not counted in length.
+          v.text += VARIABLE;
+        }
         break;
       case 'tag':
         for (const v of variants) {

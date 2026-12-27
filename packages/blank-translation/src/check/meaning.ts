@@ -1,41 +1,55 @@
 import type { Report } from './check.ts';
 
+/**
+ * One sentence a reader can see in the translation, and the source sentence for the same plural and
+ * select cases. A variable is the character VARIABLE, so words on its two sides stay apart.
+ */
+export type Pair = { readonly source: string; readonly target: string; readonly where: string };
+
 export type MeaningInput = {
-  /** The words of the source, without variables or tags. */
-  readonly source: string;
-  /** The words of the translation, without variables or tags. */
-  readonly target: string;
-  /** Each sentence a reader can see, after plurals and selects pick a case. */
-  readonly targetVariants: readonly string[];
-  readonly sourceVariants: readonly string[];
+  readonly pairs: readonly Pair[];
   readonly locale: string;
   readonly sourceLocale?: string | undefined;
   readonly context?: string | undefined;
 };
+
+/** Stands for a variable in the text of a sentence. Not a letter, a space or punctuation. */
+export const VARIABLE = '\u0000';
 
 /**
  * Finds answers that keep the format but are not a translation: the source copied back, the wrong
  * alphabet, a note from the model, the context copied in, or the same words in a loop. Small models
  * make these mistakes often. A big model makes them rarely, and the check costs nothing.
  */
-export function checkMeaning(input: MeaningInput, report: Report): void {
-  const { target, locale, sourceLocale } = input;
-  if (!/\p{L}/u.test(target)) return;
-  checkScript(input, report);
-  // "Settings" stays "Settings" from en to en-GB.
-  if (!sourceLocale || language(sourceLocale) !== language(locale)) checkCopied(input, report);
-  // The notes below are English. In an English translation they can be the real text.
-  if (language(locale) !== 'en') checkCommentary(input, report);
-  checkContext(input, report);
-  checkRepetition(input, report);
+export function checkMeaning(
+  { pairs, locale, sourceLocale, context }: MeaningInput,
+  report: Report,
+): void {
+  // Each case on its own: a translated case must not hide one left in English, and words of two
+  // cases that never show together must not make a match.
+  const copied = !sourceLocale || language(sourceLocale) !== language(locale);
+  const english = language(locale) === 'en';
+  for (const pair of pairs) {
+    if (!/\p{L}/u.test(pair.target)) continue;
+    const scoped: Report = (severity, code, detail) => report(severity, code, detail + pair.where);
+    checkScript(pair, locale, scoped);
+    // "Settings" stays "Settings" from en to en-GB.
+    if (copied) checkCopied(pair, scoped);
+    checkCommentary(pair, english, scoped);
+    checkContext(pair, context, scoped);
+    checkRepetition(pair, scoped);
+  }
 }
 
 const words = (text: string): string[] => text.toLowerCase().match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
 
-/** "Turn off" is a phrase that must change. "Apple Pay" may be a name that stays the same. */
+/**
+ * "Turn off" is a phrase that must change: it has a word in small letters only. "Apple Pay" and
+ * "iPhone Pro" may be names that stay the same.
+ */
 function isPhrase(text: string): boolean {
   const list = text.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
-  return list.length >= 2 && list.some((word) => /^\p{Ll}/u.test(word));
+  return list.length >= 2 && list.some((word) => /^[\p{Ll}\p{M}]+$/u.test(word));
 }
 
 function language(locale: string): string | undefined {
@@ -57,7 +71,7 @@ const MIXED: Readonly<Record<string, readonly string[]>> = {
 // Japanese long vowel mark "ー", belong to no single script.
 const SHARED = /\p{Script=Latn}|\p{Script=Zyyy}|\p{Script=Zinh}/u;
 
-function checkScript({ source, target, locale }: MeaningInput, report: Report): void {
+function checkScript({ source, target }: Pair, locale: string, report: Report): void {
   let script: string | undefined;
   let letters: RegExp;
   try {
@@ -89,15 +103,20 @@ function checkScript({ source, target, locale }: MeaningInput, report: Report): 
   }
 }
 
-function checkCopied({ source, target }: MeaningInput, report: Report): void {
-  const before = new Set(words(source));
-  const after = new Set(words(target));
+// A link stays as it is in every language, so its parts are not words that should change.
+const URL = /https?:\/\/\S+/giu;
+
+function checkCopied({ source, target }: Pair, report: Report): void {
+  const all = words(source.replace(URL, ' '));
+  const before = new Set(all);
+  const after = new Set(words(target.replace(URL, ' ')));
   const kept = [...before].filter((word) => after.has(word)).length;
-  if (before.size >= 3 && kept === before.size && isPhrase(source)) {
+  // Three words of the source, counted with repeats: "Save save now" is three words.
+  if (all.length >= 3 && kept === before.size && isPhrase(source)) {
     report('reject', 'untranslated', 'every word of the source is still in the answer');
-  } else if (before.size > 0 && source.trim() === target.trim()) {
+  } else if (all.length > 0 && source.trim() === target.trim()) {
     report('review', 'unchanged', 'same as the source');
-  } else if (before.size >= 3 && kept / before.size >= 0.8) {
+  } else if (all.length >= 3 && kept / before.size >= 0.8) {
     report('review', 'untranslated', `${kept} of ${before.size} words are the same as the source`);
   }
 }
@@ -108,10 +127,17 @@ const PREAMBLE =
 const MENTIONS_TRANSLATION = /(?<!\p{L})translat/iu;
 const QUOTED = /^\s*["“`][\s\S]*["”`]\s*$/u;
 
-function checkCommentary({ source, target }: MeaningInput, report: Report): void {
-  if (PREAMBLE.test(target) && !PREAMBLE.test(source)) {
-    report('reject', 'commentary', 'the answer starts with a note to the reader');
-  } else if (MENTIONS_TRANSLATION.test(target) && !MENTIONS_TRANSLATION.test(source)) {
+function checkCommentary({ source, target }: Pair, english: boolean, report: Report): void {
+  // These notes are English words. In an English translation they can be the real text.
+  if (!english && PREAMBLE.test(target) && !PREAMBLE.test(source)) {
+    // German "Note" means a grade, and "Okay" can translate "Got it". Alone, a person decides.
+    const alone = words(target).length <= 1;
+    report(
+      alone ? 'review' : 'reject',
+      'commentary',
+      'the answer starts with a note to the reader',
+    );
+  } else if (!english && MENTIONS_TRANSLATION.test(target) && !MENTIONS_TRANSLATION.test(source)) {
     report('reject', 'commentary', 'the answer talks about the translation');
   }
   if (QUOTED.test(target) && !QUOTED.test(source)) {
@@ -123,7 +149,7 @@ function checkCommentary({ source, target }: MeaningInput, report: Report): void
 }
 
 /** The model saw the context to choose a sense. Four of its words in a row in the answer mean it was copied in. */
-function checkContext({ source, target, context }: MeaningInput, report: Report): void {
+function checkContext({ source, target }: Pair, context: string | undefined, report: Report): void {
   if (!context) return;
   const hint = words(context);
   const size = Math.min(4, hint.length);
@@ -143,11 +169,14 @@ function checkContext({ source, target, context }: MeaningInput, report: Report)
   }
 }
 
-/** Checked per sentence, because three plural forms of Arabic can be the same word. */
-function checkRepetition({ sourceVariants, targetVariants }: MeaningInput, report: Report): void {
+/**
+ * Checked per sentence, because three plural forms of Arabic can be the same word, and only against
+ * the source sentence of the same case: "Ha ha ha" in one case allows no loop in another.
+ */
+function checkRepetition({ source, target }: Pair, report: Report): void {
   for (const [pattern, detail] of LOOPS) {
-    if (sourceVariants.some((text) => pattern.test(text))) continue;
-    if (targetVariants.some((text) => pattern.test(text))) {
+    if (pattern.test(source)) continue;
+    if (pattern.test(target)) {
       report('reject', 'repetition', detail);
       return;
     }
@@ -157,7 +186,9 @@ function checkRepetition({ sourceVariants, targetVariants }: MeaningInput, repor
 // Small models can fall into a loop: "Włącz Włącz Włącz", or "設定設定設定設定" without spaces.
 const LOOP_WORD = /(?<!\p{L})(\p{L}+)(?:[\s\p{P}]+\1(?!\p{L})){2}/iu;
 // The chunk length is capped, so that a long hostile answer cannot make the search slow.
-const LOOP_TEXT = /(\p{L}[\s\S]{1,29}?)\1{3}/u;
+// It never crosses a variable: "{a}個のファイル、{b}個のファイル" shows different numbers.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: VARIABLE is a control character on purpose
+const LOOP_TEXT = /(\p{L}[^\u0000]{1,29}?)\1{3}/u;
 const LOOPS = [
   [LOOP_WORD, 'the same word three times in a row'],
   [LOOP_TEXT, 'the same text four times in a row'],

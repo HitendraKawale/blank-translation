@@ -92,10 +92,13 @@ export function checkTranslation(input: CheckInput): CheckResult {
   checkText(from, to, report);
   checkMeaning(
     {
-      source: from.text,
-      target: to.text,
-      targetVariants: to.variants.map((variant) => variant.text),
-      sourceVariants: from.variants.map((variant) => variant.text),
+      // Each sentence of the translation with the source sentence a reader would see in its place.
+      pairs: to.variants.flatMap((variant) => {
+        const original = from.variants.find((o) => sameSituation(o, variant, from.choices));
+        return original
+          ? [{ source: original.text, target: variant.text, where: when(variant) }]
+          : [];
+      }),
       locale,
       sourceLocale: input.sourceLocale,
       context: input.context,

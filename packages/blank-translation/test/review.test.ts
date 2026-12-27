@@ -42,3 +42,27 @@ test.each([
     'review',
   );
 });
+
+test('a context copied into the translation is found by review too, so it cannot be approved', async () => {
+  await mkdir(join(root, 'src'), { recursive: true });
+  await writeFile(
+    join(root, 'src/page.tsx'),
+    'import { T } from \'blank-translation/react\';\nexport const P = () => <T context="Placeholder of the search field in the inbox">Save</T>;',
+  );
+  const { scan } = await import('../src/cli/scan.ts');
+  const [message] = [...(await scan(root)).messages.values()];
+  await writeFile(
+    join(root, 'locales/de.json'),
+    JSON.stringify({
+      [message?.id ?? '']: {
+        source: 'Save',
+        target: 'Speichern (placeholder of the search field in the inbox)',
+        state: 'review',
+      },
+    }),
+  );
+  expect(await review({ accept: ['all'] })).toBe(true);
+  expect(log.join('\n')).toContain('context-leaked');
+  const saved = JSON.parse(await readFile(join(root, 'locales/de.json'), 'utf8'));
+  expect(saved[message?.id ?? ''].state).toBe('review');
+});
