@@ -17,7 +17,7 @@ pnpm bench --report-only                    # rewrite results/README.md from the
 pnpm bench --help
 ```
 
-Each engine and language runs in its own process, so the load time and peak memory of one run do not leak into the next. A full run with both engines took 80 minutes on an Apple M2: about 6 for Opus-MT and 74 for NLLB. The first run downloads the models, about 25 MB of FLORES-200 and about 12 MB of DGT.
+Each engine and language runs in its own process, so the load time and peak memory of one run do not leak into the next. A run with `--suite` or another `--sample` is partial: its results and report go to `runs/` in the data cache, so they never replace the full results here. A language whose run crashes is marked in the report, and the command exits with an error. A full run with both engines took 80 minutes on an Apple M2: about 6 for Opus-MT and 74 for NLLB. The first run downloads the models, about 25 MB of FLORES-200 and about 12 MB of DGT.
 
 CI does not run the models. `pnpm test` checks the suites, the scoring and the report with a stand-in translator.
 

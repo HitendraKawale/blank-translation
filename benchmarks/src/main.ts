@@ -17,6 +17,7 @@ const ENGINES = ['nllb', 'opus-mt'] as const;
 type Engine = (typeof ENGINES)[number];
 
 const RESULTS = fileURLToPath(new URL('../results/', import.meta.url));
+const FULL_SAMPLE = 50;
 
 const USAGE = `Usage: pnpm bench [options]
 
@@ -24,24 +25,27 @@ Translates every suite and a sample of FLORES-200 and DGT sentences with the loc
 writes results/<engine>/<language>.json and results/README.md. Each engine and language runs in its
 own process, so load time and memory are measured from a clean start.
 
+A run with --suite or another --sample is partial: its results and report go to runs/ in the data
+cache, so they never replace or mix with the full results.
+
 Options:
   --engine <nllb|opus-mt>  Engine to run. Repeat for several. Default: both.
   --lang <code>            Target language. Repeat for several. Default: ${LANGUAGES.join(', ')}.
   --suite <name>           Suite to run. Repeat for several. Default: all (${SUITES.map((s) => s.name).join(', ')}).
-  --sample <n>             Reference sentences per set. Default: 50.
+  --sample <n>             Reference sentences per set. Default: ${FULL_SAMPLE}.
   --model-cache <dir>      Folder for the downloaded models. Default: the library's own.
   --data-cache <dir>       Folder for FLORES-200 and DGT. Default: blank-translation/bench in your cache folder.
   --report-only            Write results/README.md from the saved results, without translating.
   -h, --help               Show this text.
 
-The first run downloads about 25 MB of FLORES-200, 6 MB of DGT, and each model it has not seen.`;
+The first run downloads about 25 MB of FLORES-200, 12 MB of DGT, and each model it has not seen.`;
 
 const { values } = parseArgs({
   options: {
     engine: { type: 'string', multiple: true },
     lang: { type: 'string', multiple: true },
     suite: { type: 'string', multiple: true },
-    sample: { type: 'string', default: '50' },
+    sample: { type: 'string', default: String(FULL_SAMPLE) },
     'model-cache': { type: 'string' },
     'data-cache': { type: 'string' },
     'report-only': { type: 'boolean', default: false },
@@ -69,6 +73,8 @@ if (!Number.isInteger(sample) || sample < 0)
   fail(`--sample must be a whole number, not "${values.sample}"`);
 const modelCache = values['model-cache'] ?? join(cacheBase(), 'blank-translation', 'models');
 const dataCache = values['data-cache'] ?? join(cacheBase(), 'blank-translation', 'bench');
+// A partial run must not overwrite a full result, or the report would compare unlike runs.
+const out = !values.suite && sample === FULL_SAMPLE ? RESULTS : join(dataCache, 'runs');
 
 if (values.child) {
   const [engine] = engines;
@@ -78,12 +84,18 @@ if (values.child) {
   }
   await child(engine, language);
 } else {
-  if (!values['report-only']) await parent();
+  const failed = values['report-only'] ? [] : await parent();
   await writeReport();
+  if (failed.length) fail(`the run crashed for ${failed.join(', ')}. The report shows this.`);
 }
 
-/** Runs one child process per engine and language, one after another. */
-async function parent() {
+/**
+ * Runs one child process per engine and language, one after another. A child that crashes, for
+ * example when the system stops it for memory, leaves a file that says so in place of an older
+ * result. Returns the runs that crashed.
+ */
+async function parent(): Promise<string[]> {
+  const failed: string[] = [];
   const forwarded = [
     '--sample',
     String(sample),
@@ -104,30 +116,27 @@ async function parent() {
         language,
         ...forwarded,
       ];
-      const code = await new Promise<number | null>((resolve, reject) => {
+      const ending = await new Promise<string | undefined>((resolve, reject) => {
         const worker = spawn(process.execPath, args, { stdio: 'inherit' });
         worker.on('error', reject);
-        worker.on('exit', resolve);
+        worker.on('exit', (code, signal) =>
+          resolve(code === 0 ? undefined : signal ? `signal ${signal}` : `exit code ${code}`),
+        );
       });
-      if (code !== 0)
-        console.error(`${engine} ${language}: the run stopped with exit code ${code}`);
+      if (ending === undefined) continue;
+      console.error(`${engine} ${language}: the run stopped with ${ending}`);
+      failed.push(`${engine} ${language}`);
+      await save({ ...header(engine, language), unavailable: `the run crashed: ${ending}` });
     }
   }
+  return failed;
 }
 
 /** Translates everything for one engine and language and saves the result file. */
 async function child(engine: Engine, language: Language) {
   const log = (message: string) => process.stderr.write(`${engine} ${language}: ${message}\n`);
   const model = localModel({ engine, cacheDir: modelCache, onNotice: log });
-  const name = modelName(engine, language);
-  const base = {
-    engine,
-    model: name,
-    language,
-    date: new Date().toISOString().slice(0, 10),
-    machine: machine(),
-    sample,
-  };
+  const base = header(engine, language);
   let file: ResultFile;
   try {
     log('loading reference sentences');
@@ -137,7 +146,7 @@ async function child(engine: Engine, language: Language) {
     log(`translating ${cases} cases and ${sentences} reference sentences`);
     // The first call loads the model, and fails here when Opus-MT has none for this language.
     const run = await runLanguage({ language, model, suites, references });
-    const modelMB = await folderMB(join(modelCache, name));
+    const modelMB = await folderMB(join(modelCache, base.model));
     file = {
       ...base,
       ...(modelMB === undefined ? {} : { modelMB }),
@@ -152,23 +161,39 @@ async function child(engine: Engine, language: Language) {
     log(`no result: ${reason}`);
     file = { ...base, unavailable: firstLine(reason) };
   }
-  const folder = join(RESULTS, engine);
+  await save(file);
+}
+
+/** What every result file starts with. */
+function header(engine: Engine, language: Language) {
+  return {
+    engine,
+    model: modelName(engine, language),
+    language,
+    date: new Date().toISOString().slice(0, 10),
+    machine: machine(),
+    sample,
+  };
+}
+
+async function save(file: ResultFile) {
+  const folder = join(out, file.engine);
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, `${language}.json`), `${JSON.stringify(file, null, 2)}\n`);
+  await writeFile(join(folder, `${file.language}.json`), `${JSON.stringify(file, null, 2)}\n`);
 }
 
 async function writeReport() {
   const files: ResultFile[] = [];
   for (const engine of ENGINES) {
-    const folder = join(RESULTS, engine);
+    const folder = join(out, engine);
     if (!existsSync(folder)) continue;
     for (const name of (await readdir(folder)).filter((n) => n.endsWith('.json'))) {
       files.push(recheck(JSON.parse(await readFile(join(folder, name), 'utf8'))));
     }
   }
   if (!files.length) fail('no results to report. Run pnpm bench first.');
-  await writeFile(join(RESULTS, 'README.md'), renderReport(files));
-  console.log(`Wrote ${join(RESULTS, 'README.md')} from ${files.length} result files.`);
+  await writeFile(join(out, 'README.md'), renderReport(files));
+  console.log(`Wrote ${join(out, 'README.md')} from ${files.length} result files.`);
 }
 
 /**
