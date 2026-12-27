@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 114,
-  "peakMemoryMB": 863,
+  "peakMemoryMB": 911,
   "run": {
     "language": "zh",
     "load": {
-      "wallSeconds": 17.576445583,
-      "cpuSeconds": 5.329122,
+      "wallSeconds": 1.041862167,
+      "cpuSeconds": 1.177336,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 8.033240208999999,
-      "cpuSeconds": 35.573579,
+      "wallSeconds": 9.425837334,
+      "cpuSeconds": 43.048686,
       "characters": 2926,
       "messages": 62
     },
@@ -45,12 +45,12 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "退出不影响退出前处理的合法性。",
+        "target": "你可以随时撤回同意 退出不影响退出前进行处理的合法性。",
         "issues": [],
         "checks": [
           {
             "check": "term consent",
-            "pass": false
+            "pass": true
           }
         ]
       },
@@ -109,7 +109,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "本协定受德意志联邦共和国法律管辖,柏林法院拥有专属管辖权。",
+        "target": "本协定受德意志联邦共和国法律管辖。柏林法院拥有专属管辖权。",
         "issues": [],
         "checks": [
           {
@@ -257,11 +257,11 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "逾期未交余额每月应收取1.15美元的逾期费。",
+        "target": "付款条件:30天净额。逾期未交余额适用每月1.15美元的逾期收费。",
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 30, 15)",
+            "check": "digits (lost 15)",
             "pass": false
           }
         ]
@@ -321,7 +321,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "有关你的账单的问题?",
+        "target": "有关你的账单的问题? 电子邮件账单@acme.example或打电话+49 30 1234567。",
         "issues": [],
         "checks": [
           {
@@ -329,8 +329,8 @@
             "pass": false
           },
           {
-            "check": "digits (lost 49301234567)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -384,7 +384,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 3, 15)",
+            "check": "digits (lost 15)",
             "pass": false
           },
           {
@@ -413,7 +413,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, other {审判你还有两天}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -436,7 +438,9 @@
         "source": "{name} added {count, plural, one {# photo} other {# photos}} to {album}.",
         "status": "rejected",
         "target": "{count, plural, other {{name} 将两张照片加到{album}。}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": [
           {
             "check": "term photo",
@@ -473,7 +477,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {你完成了第四位}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -491,7 +497,10 @@
         "source": "Hi <x0>{name}</x0>, welcome back!",
         "status": "rejected",
         "target": "嗨,307,欢迎回来!",
-        "issues": ["reject variable-lost: name", "reject tag-lost: x0"],
+        "issues": [
+          "reject variable-lost: name",
+          "reject tag-lost: x0"
+        ],
         "checks": []
       },
       {
@@ -541,7 +550,9 @@
         "source": "Open",
         "status": "review",
         "target": "打开",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -555,7 +566,9 @@
         "source": "Open",
         "status": "review",
         "target": "打开",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -569,7 +582,9 @@
         "source": "Book",
         "status": "review",
         "target": "书本,书本",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -583,7 +598,9 @@
         "source": "Book",
         "status": "review",
         "target": "书本,书本",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -597,7 +614,9 @@
         "source": "Order",
         "status": "rejected",
         "target": "顺序顺序 顺序顺序 顺序顺序",
-        "issues": ["reject repetition: the same word three times in a row"],
+        "issues": [
+          "reject repetition: the same word three times in a row"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -611,7 +630,9 @@
         "source": "Order",
         "status": "rejected",
         "target": "顺序顺序 顺序顺序 顺序顺序",
-        "issues": ["reject repetition: the same word three times in a row"],
+        "issues": [
+          "reject repetition: the same word three times in a row"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -625,7 +646,9 @@
         "source": "Draft",
         "status": "rejected",
         "target": "草案草案草案草案草案",
-        "issues": ["reject repetition: the same text four times in a row"],
+        "issues": [
+          "reject repetition: the same text four times in a row"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -639,7 +662,9 @@
         "source": "Close",
         "status": "review",
         "target": "关闭",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -653,7 +678,9 @@
         "source": "Charge",
         "status": "review",
         "target": "电用",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -752,7 +779,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -790,7 +817,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "您确定要删除您的账户吗? 此账户无法撤销 。",
+        "target": "您确定要删除您的账户吗? 无法撤销。",
         "issues": [],
         "checks": []
       },
@@ -799,7 +826,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "欢迎回来,继续你留下的",
+        "target": "欢迎回来! 把你留下的拿起来",
         "issues": [],
         "checks": []
       },
@@ -822,7 +849,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "我们无法收你的卡 请更新你的付款方法",
+        "target": "我们无法充电你的卡片。请更新您的支付方法 。",
         "issues": [],
         "checks": []
       },
@@ -831,7 +858,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "出事了,几分钟后再试一次",
+        "target": "唉哟! 出了点问题 几分钟后再试一次",
         "issues": [],
         "checks": []
       },
@@ -840,7 +867,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "谢谢你的订单 我们一发邮件就发给你",
+        "target": "谢谢你的订单! 船到了我们会发邮件给你",
         "issues": [],
         "checks": []
       },
@@ -885,7 +912,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "你的密码是482913 十分钟后失效",
+        "target": "你的密码是482913 十分钟后到期",
         "issues": [],
         "checks": [
           {
@@ -893,7 +920,7 @@
             "pass": true
           },
           {
-            "check": "digits (lost 10)",
+            "check": "digits (lost 482913, 10)",
             "pass": false
           }
         ]
@@ -949,11 +976,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 27.51326179579231,
+        "chrF": 27.56391668727324,
         "passed": 1,
         "usage": {
-          "wallSeconds": 12.2450035,
-          "cpuSeconds": 53.895551,
+          "wallSeconds": 15.165927958000003,
+          "cpuSeconds": 64.672879,
           "characters": 6906,
           "messages": 50
         }

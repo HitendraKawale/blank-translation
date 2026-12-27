@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3490,
+  "peakMemoryMB": 3343,
   "run": {
     "language": "ja",
     "load": {
-      "wallSeconds": 2.394936583,
-      "cpuSeconds": 3.936468,
+      "wallSeconds": 3.0695655,
+      "cpuSeconds": 4.949928,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 76.1792255,
-      "cpuSeconds": 272.218312,
+      "wallSeconds": 142.42232995799998,
+      "cpuSeconds": 400.938018,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "撤回は,撤回前に実施された処理の合法性に影響を与えません.",
+        "target": "許可をいつでも撤回することができます. 撤回は,撤回前に実施された処理の合法性に影響を与えません.",
         "issues": [],
         "checks": [
           {
@@ -109,7 +109,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "この協定はドイツ連邦共和国法に準拠する.ベルリン裁判所は独占権限を有する.",
+        "target": "この協定はドイツ連邦共和国の法律によって規定される. ベルリンの裁判所は独占権限を有する.",
         "issues": [],
         "checks": [
           {
@@ -257,7 +257,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "支払期限: 30日間. 遅延料は月額1.5%で適用されます.",
+        "target": "支払期限: 合計30日 遅延の手数料は月額1.5%で,遅延の残業金に適用されます.",
         "issues": [],
         "checks": [
           {
@@ -321,12 +321,12 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "請求書に関する質問は? 請求@acme.exampleにメールするか, +49 30 1234567に電話してください.",
+        "target": "請求書について質問? メールで billing@acme.exampleにメールするか, +49 30 1234567に電話してください.",
         "issues": [],
         "checks": [
           {
             "check": "keep billing@acme.example",
-            "pass": false
+            "pass": true
           },
           {
             "check": "digits",
@@ -541,7 +541,9 @@
         "source": "Open",
         "status": "review",
         "target": "オープン",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -555,7 +557,9 @@
         "source": "Open",
         "status": "review",
         "target": "オープン",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -569,7 +573,9 @@
         "source": "Book",
         "status": "review",
         "target": "図書",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -583,7 +589,9 @@
         "source": "Book",
         "status": "review",
         "target": "図書",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -597,7 +605,9 @@
         "source": "Order",
         "status": "review",
         "target": "命令",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -611,7 +621,9 @@
         "source": "Order",
         "status": "review",
         "target": "命令",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -625,7 +637,9 @@
         "source": "Draft",
         "status": "review",
         "target": "草案",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -639,7 +653,9 @@
         "source": "Close",
         "status": "review",
         "target": "近く",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -653,7 +669,9 @@
         "source": "Charge",
         "status": "review",
         "target": "料金",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -752,7 +770,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -790,7 +808,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "アカウントを削除したいことは確かですか?",
+        "target": "アカウントを削除したいと確信していますか? これは取り消すことはできません",
         "issues": [],
         "checks": []
       },
@@ -799,7 +817,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "戻ったよ 止まった場所から戻る",
+        "target": "戻って来よう 止まったところから戻る",
         "issues": [],
         "checks": []
       },
@@ -822,7 +840,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "カードを充電できませんでした お支払い方法を更新してください",
+        "target": "カードを充電できない お支払い方法を更新してください.",
         "issues": [],
         "checks": []
       },
@@ -831,7 +849,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "何か間違えた すぐまたやってみよう",
+        "target": "オープス! 何か間違えた 数分後にもう一度やってみよう.",
         "issues": [],
         "checks": []
       },
@@ -840,7 +858,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "注文ありがとうございます 送電時にメールします",
+        "target": "お注文ありがとうございました! 発送したらメールする",
         "issues": [],
         "checks": []
       },
@@ -885,7 +903,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "コードは482913です 10分後に期限が切れます",
+        "target": "あなたのコードは482913です 10分後に期限が切れる",
         "issues": [],
         "checks": [
           {
@@ -949,11 +967,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 28.661369860792053,
+        "chrF": 28.32351400378381,
         "passed": 1,
         "usage": {
-          "wallSeconds": 158.47014633299997,
-          "cpuSeconds": 529.004497,
+          "wallSeconds": 252.75992945800002,
+          "cpuSeconds": 708.191544,
           "characters": 6906,
           "messages": 50
         }

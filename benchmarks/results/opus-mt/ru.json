@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 112,
-  "peakMemoryMB": 783,
+  "peakMemoryMB": 809,
   "run": {
     "language": "ru",
     "load": {
-      "wallSeconds": 11.16129025,
-      "cpuSeconds": 4.040356,
+      "wallSeconds": 0.722577,
+      "cpuSeconds": 1.087928,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 12.355601542,
-      "cpuSeconds": 55.450753,
+      "wallSeconds": 13.827327749999998,
+      "cpuSeconds": 63.348576,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "Вы можете отозвать свое согласие в любое время.",
+        "target": "Вы можете отозвать свое согласие в любое время. Выход не затрагивает законности обработки, проведенной до снятия.",
         "issues": [],
         "checks": [
           {
@@ -54,7 +54,7 @@
           },
           {
             "check": "term lawfulness",
-            "pass": false
+            "pass": true
           }
         ]
       },
@@ -90,7 +90,7 @@
           },
           {
             "check": "term terminate",
-            "pass": false
+            "pass": true
           }
         ]
       },
@@ -113,7 +113,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "Это Соглашение регулируется законами Федеративной Республики Германии, а суды Берлина обладают исключительной юрисдикцией.",
+        "target": "Это Соглашение регулируется законами Федеративной Республики Германии. Суды Берлина обладают исключительной юрисдикцией.",
         "issues": [],
         "checks": [
           {
@@ -266,12 +266,12 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "Условия оплаты: чистые 30 дней.",
+        "target": "Условия оплаты: нетто 30 дней. Задержка с выплатой взносов в размере 1,5% в месяц касается просроченных остатков.",
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 15)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -334,7 +334,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "Вопросы о вашем законопроекте?",
+        "target": "Вопросы о твоем счёте? Электронная почта: zalling@acme.axeste или countries +49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -342,8 +342,8 @@
             "pass": false
           },
           {
-            "check": "digits (lost 49301234567)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -426,7 +426,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, one {Остался один день в вашем суде} few {Осталось # дня в вашем суде} many {Осталось # дней в вашем суде} other {Осталось # дня на вашем суде}}",
-        "issues": ["reject variable-lost: count when count=one"],
+        "issues": [
+          "reject variable-lost: count when count=one"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -449,7 +451,9 @@
         "source": "{name} added {count, plural, one {# photo} other {# photos}} to {album}.",
         "status": "rejected",
         "target": "{count, plural, one {{name} добавила # фото к {album}.} few {{name} дополнительных фотографий к {album}.} many {{name} дополнительных # фотографий к {album}.} other {{name} дополнительных # фоток {album}.}}",
-        "issues": ["reject variable-lost: count when count=few"],
+        "issues": [
+          "reject variable-lost: count when count=few"
+        ],
         "checks": [
           {
             "check": "term photo",
@@ -574,7 +578,9 @@
         "source": "Open",
         "status": "review",
         "target": "Открыто",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -588,7 +594,9 @@
         "source": "Open",
         "status": "review",
         "target": "Открыто",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -602,7 +610,9 @@
         "source": "Book",
         "status": "review",
         "target": "Книга",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -616,7 +626,9 @@
         "source": "Book",
         "status": "review",
         "target": "Книга",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -630,7 +642,9 @@
         "source": "Order",
         "status": "review",
         "target": "Порядок",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -644,7 +658,9 @@
         "source": "Order",
         "status": "review",
         "target": "Порядок",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -658,7 +674,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Проект",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -672,7 +690,9 @@
         "source": "Close",
         "status": "review",
         "target": "Закрыть",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -686,7 +706,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Зарядка",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -785,7 +807,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": false
           }
         ]
@@ -823,7 +845,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "Вы уверены, что хотите удалить ваш аккаунт?",
+        "target": "Вы уверены, что хотите удалить ваш счет? Это нельзя исправить.",
         "issues": [],
         "checks": []
       },
@@ -832,7 +854,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "С возвращением!",
+        "target": "С возвращением! Возьми, на что ты остановился.",
         "issues": [],
         "checks": []
       },
@@ -855,7 +877,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "Мы не смогли заплатить за вашу карточку.",
+        "target": "Мы не смогли заплатить за вашу карту. Пожалуйста, обновите свой метод оплаты.",
         "issues": [],
         "checks": []
       },
@@ -864,7 +886,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "Что-то пошло не так, попробуй еще раз через несколько минут.",
+        "target": "Упс! Что-то пошло не так. Попробуй еще раз через несколько минут.",
         "issues": [],
         "checks": []
       },
@@ -873,7 +895,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "Мы отправим тебе по электронной почте, когда он будет торчать.",
+        "target": "Спасибо за заказ! Мы пошлем тебе по электронной почте, когда он будет плывущим.",
         "issues": [],
         "checks": []
       },
@@ -918,7 +940,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Ваш код 482913, истекает через 10 минут.",
+        "target": "Ваш код 482913. Он истекает через 10 минут.",
         "issues": [],
         "checks": [
           {
@@ -982,11 +1004,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 52.31352253796139,
+        "chrF": 52.79143189014998,
         "passed": 1,
         "usage": {
-          "wallSeconds": 16.834694167000002,
-          "cpuSeconds": 72.288583,
+          "wallSeconds": 19.792784165999997,
+          "cpuSeconds": 83.885825,
           "characters": 6906,
           "messages": 50
         }

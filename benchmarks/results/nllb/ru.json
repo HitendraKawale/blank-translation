@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 4247,
+  "peakMemoryMB": 3995,
   "run": {
     "language": "ru",
     "load": {
-      "wallSeconds": 2.367393125,
-      "cpuSeconds": 4.019733,
+      "wallSeconds": 2.504525834,
+      "cpuSeconds": 4.372404,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 117.69659908300001,
-      "cpuSeconds": 417.481009,
+      "wallSeconds": 131.893393583,
+      "cpuSeconds": 465.976008,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "Вы можете отозвать свое согласие в любое время.",
+        "target": "Вы можете в любое время отозвать свое согласие. Отзыв не влияет на законность обработки, осуществленной до отзыва.",
         "issues": [],
         "checks": [
           {
@@ -54,7 +54,7 @@
           },
           {
             "check": "term lawfulness",
-            "pass": false
+            "pass": true
           }
         ]
       },
@@ -113,12 +113,12 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "Настоящее Соглашение регулируется законодательством Федеративной Республики Германия.",
+        "target": "Настоящее Соглашение регулируется законодательством Федеративной Республики Германия. В Берлине суды обладают исключительной юрисдикцией.",
         "issues": [],
         "checks": [
           {
             "check": "term Berlin",
-            "pass": false
+            "pass": true
           },
           {
             "check": "term Germany",
@@ -266,7 +266,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "Условия оплаты: 30 дней, задержка в расчете на 1,5% в месяц.",
+        "target": "Срок оплаты: 30 дней. Задержка в размере 1,5% в месяц распространяется на задержанные остатки.",
         "issues": [],
         "checks": [
           {
@@ -334,7 +334,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "Вопросы о вашем счете? Пошлите электронное письмо в адрес billing@acme.example или позвоните по телефону +49 30 1234567.",
+        "target": "Вопросы о вашем счете? По электронной почте: billing@acme.example или позвоните по телефону +49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -426,7 +426,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, one {Остался день на судебном заседании.} few {Осталось # дня на судебном заседании.} many {Осталось # дней на судебном заседании.} other {Осталось # дня на судебном заседании}}",
-        "issues": ["reject variable-lost: count when count=one"],
+        "issues": [
+          "reject variable-lost: count when count=one"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -477,7 +479,9 @@
         "source": "You have {count, plural, one {# seat} other {# seats}} left on the {plan} plan.",
         "status": "rejected",
         "target": "{count, plural, one {У вас осталось одно место на плане {plan}.} few {У вас осталось # места на плане {plan}.} many {У вас осталось # мест на плане {plan}.} other {У вас осталось # места на плане {plan}.}}",
-        "issues": ["reject variable-lost: count when count=one"],
+        "issues": [
+          "reject variable-lost: count when count=one"
+        ],
         "checks": []
       },
       {
@@ -562,7 +566,9 @@
         "source": "Open",
         "status": "review",
         "target": "Открыто",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -576,7 +582,9 @@
         "source": "Open",
         "status": "review",
         "target": "Открыто",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -590,7 +598,9 @@
         "source": "Book",
         "status": "review",
         "target": "Книга",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -604,7 +614,9 @@
         "source": "Book",
         "status": "review",
         "target": "Книга",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -618,7 +630,9 @@
         "source": "Order",
         "status": "review",
         "target": "Порядок",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -632,7 +646,9 @@
         "source": "Order",
         "status": "review",
         "target": "Порядок",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -646,7 +662,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Проект",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -660,7 +678,9 @@
         "source": "Close",
         "status": "review",
         "target": "Ближе",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -674,7 +694,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Сбор",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -773,7 +795,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -811,7 +833,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "Вы уверены, что хотите удалить свой аккаунт?",
+        "target": "Вы уверены, что хотите удалить свой аккаунт? Это невозможно отменить.",
         "issues": [],
         "checks": []
       },
@@ -820,7 +842,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "Добро пожаловать обратно!",
+        "target": "Добро пожаловать! Возвращайся туда, где остановился.",
         "issues": [],
         "checks": []
       },
@@ -843,7 +865,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "Мы не могли зарядить вашу карту, пожалуйста, обновьте способ оплаты.",
+        "target": "Мы не могли зарядить твою карту. Пожалуйста, обновьте свой способ оплаты.",
         "issues": [],
         "checks": []
       },
@@ -852,7 +874,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "Что-то пошло не так, попробуй еще раз через несколько минут.",
+        "target": "- О, да! Что-то пошло не так. Попробуйте еще раз через несколько минут.",
         "issues": [],
         "checks": []
       },
@@ -861,7 +883,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "Спасибо за заказ, мы пошлем тебе по электронной почте, когда он будет отправлен.",
+        "target": "Спасибо за заказ! Мы пошлем тебе по электронной почте, когда он выйдет.",
         "issues": [],
         "checks": []
       },
@@ -906,7 +928,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Ваш код 482913. Он истекает через 10 минут.",
+        "target": "Ваш код - 482913. Он истекает через 10 минут.",
         "issues": [],
         "checks": [
           {
@@ -970,11 +992,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 53.281901972970516,
+        "chrF": 54.21159844367526,
         "passed": 1,
         "usage": {
-          "wallSeconds": 176.988895166,
-          "cpuSeconds": 623.959037,
+          "wallSeconds": 182.09776749999997,
+          "cpuSeconds": 639.838675,
           "characters": 6906,
           "messages": 50
         }

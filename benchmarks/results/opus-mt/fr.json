@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 108,
-  "peakMemoryMB": 848,
+  "peakMemoryMB": 802,
   "run": {
     "language": "fr",
     "load": {
-      "wallSeconds": 20.561546792,
-      "cpuSeconds": 5.422423,
+      "wallSeconds": 1.119439209,
+      "cpuSeconds": 0.936972,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 7.643478584,
-      "cpuSeconds": 35.345631,
+      "wallSeconds": 9.137377625000001,
+      "cpuSeconds": 41.837537,
       "characters": 2791,
       "messages": 56
     },
@@ -271,7 +271,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "Les modalités de paiement : 30 jours nets. Les arriérés sont payés en retard de 1,5 % par mois.",
+        "target": "Conditions de paiement: net 30 jours. Une taxe de retard de 1,5 % par mois s'applique aux soldes en souffrance.",
         "issues": [],
         "checks": [
           {
@@ -339,7 +339,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "Des questions sur votre facture? Envoyez un courriel à facturation@acme.example ou appelez le +49 30 1234567.",
+        "target": "Des questions sur votre facture? Courriel facturation@acme.exExplication ou téléphoner au +49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -376,7 +376,9 @@
         "source": "Your plan renews at {price} per month on {date}.",
         "status": "rejected",
         "target": "Votre plan se renouvelle à 301 par mois sur {date}.",
-        "issues": ["reject variable-lost: price"],
+        "issues": [
+          "reject variable-lost: price"
+        ],
         "checks": [
           {
             "check": "term month",
@@ -390,7 +392,9 @@
         "source": "Invoice {number} is due on {date}.",
         "status": "rejected",
         "target": "La facture n°330 est due sur {date}.",
-        "issues": ["reject variable-lost: number"],
+        "issues": [
+          "reject variable-lost: number"
+        ],
         "checks": []
       },
       {
@@ -497,7 +501,10 @@
         "source": "Only <x0>{count}</x0> left in stock.",
         "status": "rejected",
         "target": "Il ne reste que 3000 livres en stock.",
-        "issues": ["reject variable-lost: count", "reject tag-lost: x0"],
+        "issues": [
+          "reject variable-lost: count",
+          "reject tag-lost: x0"
+        ],
         "checks": []
       },
       {
@@ -538,7 +545,9 @@
         "source": "Open",
         "status": "review",
         "target": "Ouvrir",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -552,7 +561,9 @@
         "source": "Open",
         "status": "review",
         "target": "Ouvrir",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -566,7 +577,9 @@
         "source": "Book",
         "status": "review",
         "target": "Livre",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -580,7 +593,9 @@
         "source": "Book",
         "status": "review",
         "target": "Livre",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -594,7 +609,9 @@
         "source": "Order",
         "status": "review",
         "target": "Commande",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -608,7 +625,9 @@
         "source": "Order",
         "status": "review",
         "target": "Commande",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -622,7 +641,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Projet",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -636,7 +657,9 @@
         "source": "Close",
         "status": "review",
         "target": "Fermer",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -650,7 +673,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Frais",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -749,7 +774,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -787,7 +812,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "Voulez-vous vraiment supprimer votre compte? Cela ne peut pas être non-déclaré.",
+        "target": "Voulez-vous vraiment supprimer votre compte? Cela ne peut pas être désuet.",
         "issues": [],
         "checks": []
       },
@@ -796,7 +821,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "Revenez là où vous avez laissé tomber.",
+        "target": "Bienvenue! Décroche où tu as laissé.",
         "issues": [],
         "checks": []
       },
@@ -819,7 +844,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "Nous ne pouvions pas facturer votre carte. Veuillez mettre à jour votre mode de paiement.",
+        "target": "On ne pouvait pas charger votre carte. Veuillez mettre à jour votre mode de paiement.",
         "issues": [],
         "checks": []
       },
@@ -828,7 +853,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "Quelque chose s'est mal passé.",
+        "target": "Oups! Quelque chose s'est mal passé. Essaie encore dans quelques minutes.",
         "issues": [],
         "checks": []
       },
@@ -882,7 +907,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Votre code est 482913. Il expire dans 10 minutes.",
+        "target": "Votre code est 482913. Elle expire dans 10 minutes.",
         "issues": [],
         "checks": [
           {
@@ -946,11 +971,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 66.85049601220996,
+        "chrF": 67.1237620611513,
         "passed": 1,
         "usage": {
-          "wallSeconds": 16.192213209000002,
-          "cpuSeconds": 69.646642,
+          "wallSeconds": 18.987444000000004,
+          "cpuSeconds": 80.694796,
           "characters": 6906,
           "messages": 50
         }
@@ -958,11 +983,11 @@
       {
         "name": "dgt",
         "sentences": 50,
-        "chrF": 72.94383891037116,
+        "chrF": 72.707814177354,
         "passed": 1,
         "usage": {
-          "wallSeconds": 17.661819292000008,
-          "cpuSeconds": 77.304053,
+          "wallSeconds": 20.897116083000004,
+          "cpuSeconds": 89.600313,
           "characters": 7253,
           "messages": 50
         }

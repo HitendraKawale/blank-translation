@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 106,
-  "peakMemoryMB": 742,
+  "peakMemoryMB": 777,
   "run": {
     "language": "de",
     "load": {
-      "wallSeconds": 11.998283207999998,
-      "cpuSeconds": 4.841095,
+      "wallSeconds": 0.9963997090000001,
+      "cpuSeconds": 0.929219,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 7.752218333000003,
-      "cpuSeconds": 35.899648,
+      "wallSeconds": 9.726350624999998,
+      "cpuSeconds": 43.800977,
       "characters": 2903,
       "messages": 61
     },
@@ -113,7 +113,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "Diese Vereinbarung unterliegt dem Recht der Bundesrepublik Deutschland. Die Gerichte Berlins sind ausschließlich zuständig.",
+        "target": "Dieses Abkommen unterliegt dem Recht der Bundesrepublik Deutschland. Die Gerichte Berlins sind ausschließlich zuständig.",
         "issues": [],
         "checks": [
           {
@@ -271,7 +271,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "Zahlungsbedingungen: netto 30 Tage. Eine Nachzahlungsgebühr von 1,5 % pro Monat gilt für überfällige Guthaben.",
+        "target": "Zahlungsbedingungen: netto 30 Tage. Für überfällige Salden gilt eine Verzugsgebühr von 1,5 % pro Monat.",
         "issues": [],
         "checks": [
           {
@@ -339,7 +339,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "Fragen zu Ihrer Rechnung? E-Mail an billing@acme.example oder telefonisch unter +49 30 1234567.",
+        "target": "Fragen zu Ihrer Rechnung? E-Mail billing@acme.example oder rufen Sie +49 30 1234567 an.",
         "issues": [],
         "checks": [
           {
@@ -558,7 +558,9 @@
         "source": "Open",
         "status": "review",
         "target": "Öffnen",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -572,7 +574,9 @@
         "source": "Open",
         "status": "review",
         "target": "Öffnen",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -586,7 +590,9 @@
         "source": "Book",
         "status": "review",
         "target": "Buch",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -600,7 +606,9 @@
         "source": "Book",
         "status": "review",
         "target": "Buch",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -614,7 +622,9 @@
         "source": "Order",
         "status": "review",
         "target": "Reihenfolge",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -628,7 +638,9 @@
         "source": "Order",
         "status": "review",
         "target": "Reihenfolge",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -642,7 +654,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Entwurf",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -656,7 +670,9 @@
         "source": "Close",
         "status": "review",
         "target": "Schließen",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -670,7 +686,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Erhebung",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -769,8 +787,8 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
-            "pass": false
+            "check": "term shortcut",
+            "pass": true
           }
         ]
       },
@@ -807,7 +825,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "Sind Sie sicher, dass Sie Ihr Konto löschen möchten? Dies kann nicht rückgängig gemacht werden.",
+        "target": "Sind Sie sicher, dass Sie Ihr Konto löschen möchten? Das kann nicht rückgängig gemacht werden.",
         "issues": [],
         "checks": []
       },
@@ -816,7 +834,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "- Nimm die Stelle, wo du aufgehört hast.",
+        "target": "Willkommen zurück! Heben Sie auf, wo Sie aufgehört haben.",
         "issues": [],
         "checks": []
       },
@@ -839,7 +857,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "Wir konnten Ihre Karte nicht berechnen. Bitte aktualisieren Sie Ihre Zahlungsmethode.",
+        "target": "Wir konnten Ihre Karte nicht aufladen. Bitte aktualisieren Sie Ihre Zahlungsmethode.",
         "issues": [],
         "checks": []
       },
@@ -848,7 +866,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "- In ein paar Minuten ist was schief gelaufen.",
+        "target": "- Ich bin nicht mehr da. Etwas ist schief gelaufen. Versuchen Sie es in ein paar Minuten noch einmal.",
         "issues": [],
         "checks": []
       },
@@ -857,7 +875,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "Danke für Ihre Bestellung! Wir schicken Ihnen eine E-Mail, wenn sie uns schickt.",
+        "target": "Danke für Ihre Bestellung! Wir schicken Ihnen eine E-Mail, wenn es Schiffe gibt.",
         "issues": [],
         "checks": []
       },
@@ -902,7 +920,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Ihr Code ist 482913, er läuft in 10 Minuten ab.",
+        "target": "Ihr Code ist 482913. Sie läuft in 10 Minuten ab.",
         "issues": [],
         "checks": [
           {
@@ -966,11 +984,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 63.496703389492524,
+        "chrF": 63.876980983899074,
         "passed": 1,
         "usage": {
-          "wallSeconds": 14.009666542,
-          "cpuSeconds": 60.526326,
+          "wallSeconds": 16.655606666,
+          "cpuSeconds": 70.905395,
           "characters": 6906,
           "messages": 50
         }
@@ -978,11 +996,11 @@
       {
         "name": "dgt",
         "sentences": 50,
-        "chrF": 70.79368351427965,
+        "chrF": 70.26661562912912,
         "passed": 1,
         "usage": {
-          "wallSeconds": 13.808032291999996,
-          "cpuSeconds": 60.157144,
+          "wallSeconds": 16.650777625,
+          "cpuSeconds": 71.000605,
           "characters": 7835,
           "messages": 50
         }

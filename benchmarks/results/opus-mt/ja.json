@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 94,
-  "peakMemoryMB": 671,
+  "peakMemoryMB": 710,
   "run": {
     "language": "ja",
     "load": {
-      "wallSeconds": 32.54337975,
-      "cpuSeconds": 5.008175,
+      "wallSeconds": 1.0098287499999998,
+      "cpuSeconds": 1.054502,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 15.120206415999997,
-      "cpuSeconds": 64.599478,
+      "wallSeconds": 16.850057291,
+      "cpuSeconds": 73.149471,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "あなた は 時 に も 遠ざか り, 道 に 陥 ら な い よう に し, その 後 に け て, け流 す こと の な い よう に し て は な ら な い.",
+        "target": "その 時 に は, あなた は 何 も 欺 か な けれ ば な ら な い. 軽々しくして,悪い話をこない前にひきだしてなし遂げる.",
         "issues": [],
         "checks": [
           {
@@ -109,7 +109,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "この 宣告 は 決定 を 受け た もの の おきて に よ っ て 世 を 治め, ギロデ の 及 ぶ もの を 分裂 は て る. アビび と の 庭 は 遠 く 及 び, 暴言 は 遠 く な る.",
+        "target": "これ は 宣告 と し て, 六十 分 の 一 を 収入 る 混乱 の 律法 に よ っ て 世 を 治め た もの で あ る. 大庭 の 庭 は 欠乏 を 失 い, 監督 は しぼ む.",
         "issues": [],
         "checks": [
           {
@@ -257,7 +257,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "錬達 は 限り な く, 網 は すみやか に 傾 き, 旅路 の 期ア は 遠 お し て, クミン を 打 つ こと を 好 み, はかり を も っ て 自制 力 を ふる い なさ い.",
+        "target": "忍耐 は 錬達 を かつ 忍耐 し, 錬 達 は 限り な く, 網 を 設け る. ミカルカ の 豊か な 家令 は ペルクス に 至 り, クワン を 打 つ ため に, まじり を 設け る の に 暴力 を 用い る.",
         "issues": [],
         "checks": [
           {
@@ -321,7 +321,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "あなた がた の あいさつ は, いまだ  こと で あ る か. (その 手紙 は, クタ, タビル, クリ, タハン, タ), カナ, タビン, タビン, カルセン) \".",
+        "target": "あなた がた の あいさつ は, いり立 つ こと が でき る か. クロデ,クタ,デタ,タハルマ,意,堅固なことをみて,クタハレオン,タパト,タハンなどの材である.",
         "issues": [],
         "checks": [
           {
@@ -358,7 +358,10 @@
         "source": "Your plan renews at {price} per month on {date}.",
         "status": "rejected",
         "target": "あなた がた の 新た に 達 し, テル ボア の 月 に も 臨 み,",
-        "issues": ["reject variable-lost: price", "reject variable-lost: date"],
+        "issues": [
+          "reject variable-lost: price",
+          "reject variable-lost: date"
+        ],
         "checks": [
           {
             "check": "term month",
@@ -372,7 +375,10 @@
         "source": "Invoice {number} is due on {date}.",
         "status": "rejected",
         "target": "カルネ に は 自制 する こと が あ り, クミン に は 自制 する 決定 が あ る.",
-        "issues": ["reject variable-lost: number", "reject variable-lost: date"],
+        "issues": [
+          "reject variable-lost: number",
+          "reject variable-lost: date"
+        ],
         "checks": []
       },
       {
@@ -399,7 +405,9 @@
         "source": "{count, plural, one {# file was deleted} other {# files were deleted}}",
         "status": "rejected",
         "target": "{count, plural, other {サリム, ラダ,}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": [
           {
             "check": "term file",
@@ -413,7 +421,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, other {あなた がた は, 試錬 の 時 に も なお, その 時代 を 捨て去 っ て い た.}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -427,7 +437,9 @@
         "source": "{count, plural, =0 {No unread messages} one {# unread message} other {# unread messages}}",
         "status": "rejected",
         "target": "{count, plural, =0 {言 う こと は な い, 伝え る こと は な い.} other {監督 の 職 を 封 じ て 言 う.}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": []
       },
       {
@@ -480,7 +492,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {また その 場所 に 完成 し て, 場所 を 去 り 終え た.}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -501,7 +515,10 @@
         "source": "Hi <x0>{name}</x0>, welcome back!",
         "status": "rejected",
         "target": "その子孫はベトエル,どうしてお帰りなさい.",
-        "issues": ["reject variable-lost: name", "reject tag-lost: x0"],
+        "issues": [
+          "reject variable-lost: name",
+          "reject tag-lost: x0"
+        ],
         "checks": []
       },
       {
@@ -510,7 +527,10 @@
         "source": "Only <x0>{count}</x0> left in stock.",
         "status": "rejected",
         "target": "ただ,林の中には離れるのみであった.",
-        "issues": ["reject variable-lost: count", "reject tag-lost: x0"],
+        "issues": [
+          "reject variable-lost: count",
+          "reject tag-lost: x0"
+        ],
         "checks": []
       },
       {
@@ -551,7 +571,9 @@
         "source": "Open",
         "status": "review",
         "target": "わたしのために,開きのけ.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -565,7 +587,9 @@
         "source": "Open",
         "status": "review",
         "target": "わたしのために,開きのけ.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -579,7 +603,9 @@
         "source": "Book",
         "status": "review",
         "target": "死ラキヤから,",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -593,7 +619,9 @@
         "source": "Book",
         "status": "review",
         "target": "死ラキヤから,",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -607,7 +635,9 @@
         "source": "Order",
         "status": "review",
         "target": "\" 奪 わ れ た 者, 奪 っ た 者 は, ゆる し て は な ら な い.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -621,7 +651,9 @@
         "source": "Order",
         "status": "review",
         "target": "\" 奪 わ れ た 者, 奪 っ た 者 は, ゆる し て は な ら な い.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -635,7 +667,9 @@
         "source": "Draft",
         "status": "review",
         "target": "マグナテ.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -649,7 +683,9 @@
         "source": "Close",
         "status": "review",
         "target": "また 彼 ら の 勢力 は, その 記憶 から 出 た.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -663,7 +699,9 @@
         "source": "Charge",
         "status": "review",
         "target": "柔和 に, 救 を きた れ.",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -762,7 +800,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": false
           }
         ]
@@ -800,7 +838,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "あなた がた は, よく 気 を つけ て い る こと が でき る か, それ で は 耐え る こと が でき な い.",
+        "target": "あなた がた は, よく 邪魔 を し て, その まま に し て お く こと が, 正し い の だ ろ う か. この よう な 人 は 滅び る こと が でき な い.",
         "issues": [],
         "checks": []
       },
@@ -809,7 +847,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "われわれは退場して退き,あなたがたが残して行った所を侵した.",
+        "target": "われわれは退き,退こう. あなた がた の 残 っ て い る 所 を 堅 く 立て よ.",
         "issues": [],
         "checks": []
       },
@@ -832,7 +870,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "われ ら は あなた の さとし を 守 ら な かっ た の で, どうぞ, あなた の 許し を わたし に 返 し,",
+        "target": "わたし たち は, あなた の 言いつけ を とどめ られ ま せ ん で し た. どう か, あなた の 約束 を わたし に 返 し, わたし を かたくな に し て くださ い.",
         "issues": [],
         "checks": []
       },
@@ -841,7 +879,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "\"さあ,どんな罪つきはて,また 草の収穫となった.",
+        "target": "マラノな. また, ある 人々 は 悪 い こと を し て しま っ た. また, 少し は, レパイム の 獲物 を と っ て, また 少な く な っ た.",
         "issues": [],
         "checks": []
       },
@@ -850,7 +888,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "あなた の 備え を 整え て, われわれ の ため に 手 を 定め よ, そう すれ ば われわれ は 船 を 造 っ て, あなた の 入 る こと が でき る.",
+        "target": "あなた の 力 を 堅 く し て, みずから を 堅 く し て くださ い. そう すれ ば, わたし たち は あなた が 舟 に 乗り込 ま せ た とき, ザ体 を 倒 し て くれ る で あ ろ う.",
         "issues": [],
         "checks": []
       },
@@ -895,7 +933,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "あなたの船はアマククム,クシャン,クシの隊ムで,あなたのさはかげられる.",
+        "target": "あなた の 築 か れ た 酒 は, ヂア, メル まで 及 ん だ. それはアビムでは寄り,ヤハヅリムであった.",
         "issues": [],
         "checks": [
           {
@@ -959,11 +997,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 5.878600041776297,
+        "chrF": 6.075695107481759,
         "passed": 1,
         "usage": {
-          "wallSeconds": 21.182563499999997,
-          "cpuSeconds": 91.017097,
+          "wallSeconds": 24.950574208000003,
+          "cpuSeconds": 105.670461,
           "characters": 6906,
           "messages": 50
         }
