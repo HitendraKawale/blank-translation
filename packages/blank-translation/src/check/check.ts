@@ -165,13 +165,10 @@ function checkText(from: Side, to: Side, report: Report): void {
   for (const url of from.text.match(URL_PATTERN) ?? []) {
     if (!to.text.includes(url)) report('review', 'value-lost', url);
   }
-  const addresses = new Set((to.text.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
-  for (const address of from.text.match(EMAIL) ?? []) {
-    if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address);
-  }
-  const numbers = new Set(exactNumbers(to.text));
-  for (const number of exactNumbers(from.text)) {
-    if (!numbers.has(number)) report('reject', 'value-lost', number);
+  // Case by case, so a code cannot move to another case of a plural or select.
+  for (const variant of to.variants) {
+    const original = from.variants.find((o) => sameSituation(o, variant, from.choices));
+    if (original) checkValues(original.text, variant.text, when(variant), report);
   }
   const before = longest(from.variants);
   const after = longest(to.variants);
@@ -179,6 +176,18 @@ function checkText(from: Side, to: Side, report: Report): void {
   if (after > 60 && after > before * 3) {
     const severity = after > before * 5 ? 'reject' : 'review';
     report(severity, 'too-long', `${after} characters from ${before}`);
+  }
+}
+
+/** Email addresses and numbers that no translation writes in words must reach the reader unchanged. */
+function checkValues(source: string, target: string, where: string, report: Report): void {
+  const addresses = new Set((target.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
+  for (const address of source.match(EMAIL) ?? []) {
+    if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
+  }
+  const numbers = new Set(exactNumbers(target));
+  for (const number of exactNumbers(source)) {
+    if (!numbers.has(number)) report('reject', 'value-lost', number + where);
   }
 }
 

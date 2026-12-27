@@ -507,3 +507,14 @@ describe('checkTranslation keeps numbers with a decimal part', () => {
     expect(checkTranslation({ source, target, locale }).verdict).toBe(expected);
   });
 });
+
+test('a code may not move to another case of a select', () => {
+  const source = '{plan, select, pro {Use code 481302} other {Use code 990011}}';
+  const swapped = '{plan, select, pro {Code 990011 verwenden} other {Code 481302 verwenden}}';
+  const kept = '{plan, select, pro {Code 481302 verwenden} other {Code 990011 verwenden}}';
+  expect(checkTranslation({ source, target: kept, locale: 'de' }).verdict).toBe('accept');
+  expect(checkTranslation({ source, target: swapped, locale: 'de' }).issues).toEqual([
+    { severity: 'reject', code: 'value-lost', detail: '481302 when plan=pro' },
+    { severity: 'reject', code: 'value-lost', detail: '990011 when plan=other' },
+  ]);
+});
