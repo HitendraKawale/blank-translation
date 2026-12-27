@@ -518,3 +518,17 @@ test('a code may not move to another case of a select', () => {
     { severity: 'reject', code: 'value-lost', detail: '990011 when plan=other' },
   ]);
 });
+
+test('an address before a Japanese particle, and two numbers side by side, are kept', () => {
+  const check = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale }).issues.filter((i) => i.code === 'value-lost');
+  expect(
+    check('Email billing@acme.example.', 'billing@acme.exampleにメールしてください。', 'ja'),
+  ).toEqual([]);
+  expect(
+    check('Email billing@acme.example.', '빌링@acme.example에 이메일을 보내세요.', 'ko'),
+  ).toHaveLength(1);
+  expect(
+    check('Order A-48213 shipped on 03/04/2026.', 'आदेश A-48213 03/04/2026 को भेजा गया।', 'hi'),
+  ).toEqual([]);
+});

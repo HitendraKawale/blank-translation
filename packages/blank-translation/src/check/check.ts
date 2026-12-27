@@ -185,13 +185,16 @@ function checkValues(source: string, target: string, where: string, report: Repo
   for (const address of source.match(EMAIL) ?? []) {
     if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
   }
-  const numbers = new Set(exactNumbers(target));
+  // A translation can put two numbers side by side, as in "A-48213 03/04/2026" in Hindi. Read
+  // apart, they are still the numbers of the source.
+  const numbers = new Set([...exactNumbers(target), ...exactNumbers(target, false)]);
   for (const number of exactNumbers(source)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number + where);
   }
 }
 
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+// ASCII only: Japanese and Korean write a particle right after an address, as in "billing@acme.exampleに".
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 
 /**
  * Numbers that no translation writes in words: four digits or more, such as a year, an IBAN, an
@@ -200,10 +203,13 @@ const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
  * "١٠٬٠٠٠", "10.000" and "10 000" are all 10000 and "1,5" is 1.5, but a digit it drops or changes
  * is caught. A date may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
  */
-function exactNumbers(text: string): string[] {
+function exactNumbers(text: string, spaces = true): string[] {
   const ascii = toAscii(text);
-  // Thousands ("1,000,000") and groups split by spaces ("DE89 3704 0044") are one number.
-  const joined = ascii.replace(/(\d)(?:[.,'’٬](?=\d{3}(?!\d))|[ \u00a0\u202f](?=\d))/g, '$1');
+  // Thousands ("1,000,000") and, with `spaces`, groups split by spaces ("DE89 3704 0044") are one number.
+  const group = spaces
+    ? /(\d)(?:[.,'’٬](?=\d{3}(?!\d))|[ \u00a0\u202f](?=\d))/g
+    : /(\d)[.,'’٬](?=\d{3}(?!\d))/g;
+  const joined = ascii.replace(group, '$1');
   const long = (joined.match(/\d+/g) ?? []).filter((n) => n.length >= 4);
   // Not a part of "31.12.2025" or "v1.2.3", whose parts are the long numbers or a version.
   const decimal = /(?<![\d.,٫])(\d+)[.,٫](\d+)(?![.,٫]?\d)/g;
