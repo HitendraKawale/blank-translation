@@ -1,3 +1,4 @@
+import { formsInOrder } from './check/plural.ts';
 import { type ChoiceKind, type MessageNode, parseMessage, printMessage } from './message.ts';
 
 /**
@@ -217,7 +218,7 @@ function dimension(choice: Choice, from: string, to: string): Dimension {
   const avoid = new Set(exact.map((key) => Number(key.slice(1))));
   const target = rules(to, kind);
   const source = rules(from, kind);
-  const options = target.resolvedOptions().pluralCategories.map((form) => {
+  const options = formsInOrder(target).map((form) => {
     const fits = CANDIDATES.filter((n) => target.select(n) === form);
     // With "=1 {a single file}" in the source, Russian "one" is sampled as 21, which it also covers.
     const preferred = fits.filter((n) => !avoid.has(n));

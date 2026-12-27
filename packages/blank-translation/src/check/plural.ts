@@ -45,3 +45,15 @@ function isSupported(locale: string): boolean {
     return false;
   }
 }
+
+const ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
+
+/**
+ * The plural forms of a language, smallest first, as CLDR lists them. Node 22 gives them in
+ * alphabetical order and Node 24 in this one, so code that shows or numbers them sorts first.
+ */
+export function formsInOrder(rules: Intl.PluralRules): string[] {
+  return [...rules.resolvedOptions().pluralCategories].sort(
+    (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b),
+  );
+}
