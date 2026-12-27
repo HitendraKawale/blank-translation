@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
@@ -43,8 +43,22 @@ async function flores(language: Language, sample: number, dataDir: string) {
   if (!existsSync(englishFile) || !existsSync(targetFile)) {
     const archive = join(dataDir, 'flores200_dataset.tar.gz');
     if (!existsSync(archive)) await download(FLORES_URL, archive);
-    // Every system this runs on has tar: macOS, Linux, and Windows 10 and later.
-    await promisify(execFile)('tar', ['-xzf', archive, '-C', dataDir, 'flores200_dataset/devtest']);
+    // Every system this runs on has tar: macOS, Linux, and Windows 10 and later. It unpacks into a
+    // new folder that replaces the old one only when tar succeeds, so a failed run leaves no half file.
+    const unpacked = await mkdtemp(join(dataDir, 'flores-'));
+    try {
+      await promisify(execFile)('tar', [
+        '-xzf',
+        archive,
+        '-C',
+        unpacked,
+        'flores200_dataset/devtest',
+      ]);
+      await rm(join(dataDir, 'flores200_dataset'), { recursive: true, force: true });
+      await rename(join(unpacked, 'flores200_dataset'), join(dataDir, 'flores200_dataset'));
+    } finally {
+      await rm(unpacked, { recursive: true, force: true });
+    }
   }
   const [english, target] = await Promise.all([lines(englishFile), lines(targetFile)]);
   return spread(
@@ -93,7 +107,9 @@ async function dgt(language: Language, sample: number, dataDir: string) {
   // Saved once, so later runs need no network and use the same sentences.
   const saved = spread(candidates, 1000);
   await mkdir(dataDir, { recursive: true });
-  await writeFile(file, JSON.stringify(saved, null, 1));
+  // A cut-off file would pass the check above and fail to parse on every later run.
+  await writeFile(`${file}.part`, JSON.stringify(saved, null, 1));
+  await rename(`${file}.part`, file);
   return spread(saved, sample);
 }
 

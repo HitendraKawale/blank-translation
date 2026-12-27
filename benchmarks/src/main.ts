@@ -198,13 +198,15 @@ async function writeReport() {
 
 /**
  * Runs the current checks on the saved translations, so a corrected check does not need the models
- * again. A case that is no longer in the suites keeps the checks it was saved with.
+ * again. A case that is no longer in the suites, or whose source changed, keeps the checks it was
+ * saved with.
  */
 function recheck(file: ResultFile): ResultFile {
   if (!file.run) return file;
   const cases = file.run.cases.map((c) => {
     const found = SUITES.find((s) => s.name === c.suite)?.cases.find((k) => k.id === c.id);
-    if (!found || c.target === undefined) return c;
+    // A changed source has no saved translation yet: the old checks stay until the next run.
+    if (!found || c.target === undefined || found.source !== c.source) return c;
     return { ...c, checks: runChecks(found.checks ?? [], found.source, c.target, file.language) };
   });
   return { ...file, run: { ...file.run, cases } };

@@ -1,3 +1,4 @@
+import { printMessage } from '../../packages/blank-translation/src/message.ts';
 import { type Model, translateMessages } from '../../packages/blank-translation/src/translate.ts';
 import type { Language, Suite } from './case.ts';
 import { type CheckResult, plain, runChecks } from './checks.ts';
@@ -183,7 +184,7 @@ async function measure(meter: Meter, work: () => Promise<unknown>): Promise<Usag
   };
 }
 
-/** Plain text as a message: an apostrophe is doubled, and `{`, `}` and a `<` that would start a tag are quoted. */
+/** Plain text as a message, quoted by the library's own printer, so it reads back as the same text. */
 export function asMessage(text: string): string {
-  return text.replace(/'/g, "''").replace(/[{}]|<(?=\/?x\d)/g, (c) => `'${c}'`);
+  return printMessage([{ type: 'text', value: text }]);
 }

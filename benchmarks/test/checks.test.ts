@@ -13,6 +13,8 @@ describe('missingNumbers', () => {
     ['It expires in 10 minutes.', '十分钟后失效'],
     ['within 14 days', '十四日以内'],
     ['after 30 days', '三十天后'],
+    ['since 2025', '二〇二五年以来'],
+    ['under Article 6', '根据第六条'],
   ])('finds every number of %j in %j', (source, target) => {
     expect(missingNumbers(source, target)).toEqual([]);
   });
@@ -20,8 +22,17 @@ describe('missingNumbers', () => {
   it('reports a changed or dropped number', () => {
     expect(missingNumbers('Pay 30 days after 1.5% interest', 'Zahlen nach 3 Tagen')).toEqual([
       '30',
-      '15',
+      '1.5',
     ]);
+  });
+
+  it('keeps a decimal apart from a whole number', () => {
+    expect(missingNumbers('a fee of 1.5%', 'eine Gebühr von 15 %')).toEqual(['1.5']);
+  });
+
+  it('reads a CJK numeral as a number only before a counter or after 第', () => {
+    // The 一 of 一般 (general) is not the 1 of "(1)".
+    expect(missingNumbers('Article 6(1)', '第6条一般规定')).toEqual(['1']);
   });
 
   it('counts a number twice when it appears twice', () => {
@@ -43,6 +54,23 @@ describe('runChecks', () => {
       { check: 'keep DE89 3704 0044', pass: true },
     ]);
     expect(runChecks([iban], '', 'IBAN DE8937040044', 'de')[0]?.pass).toBe(false);
+  });
+
+  it('fails keep when the text is part of a longer word', () => {
+    const command = keep('npm install');
+    const email = keep('finance@acme.example');
+    expect(runChecks([command], '', 'npm installieren', 'de')[0]?.pass).toBe(false);
+    expect(runChecks([command], '', 'Führen Sie „npm install“ aus.', 'de')[0]?.pass).toBe(true);
+    expect(runChecks([command], '', 'npm installを実行します', 'ja')[0]?.pass).toBe(true);
+    expect(runChecks([email], '', 'confinance@acme.example', 'ar')[0]?.pass).toBe(false);
+    expect(runChecks([email], '', '(finance@acme.example).', 'ar')[0]?.pass).toBe(true);
+  });
+
+  it('matches a whole-word term only as a whole word', () => {
+    const book = term('book (noun)', { de: ['Buch'], ja: ['本'] }, { whole: true });
+    expect(runChecks([book], '', 'Buchen', 'de')[0]?.pass).toBe(false);
+    expect(runChecks([book], '', 'Buch', 'de')[0]?.pass).toBe(true);
+    expect(runChecks([book], '', '本のカテゴリ', 'ja')[0]?.pass).toBe(true);
   });
 
   it('compares terms without case', () => {

@@ -23,7 +23,7 @@ CI does not run the models. `pnpm test` checks the suites, the scoring and the r
 
 ## What is measured
 
-The benchmark runs the library's own translate step, `translateMessages`, with the same checker and retries an app gets. So every number describes what `blank-translation` would save, not what the bare model says.
+The benchmark runs the library's own translate step, `translateMessages`, with the same checker and retries an app gets. So the counts of translated, accepted and checked texts describe what `blank-translation` would save, not what the bare model says. chrF is different: it scores the model's last answer to each reference sentence, also one the checker rejected, and an empty answer where the model gave none.
 
 ### The suites
 

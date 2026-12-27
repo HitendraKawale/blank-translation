@@ -82,15 +82,27 @@ function cost(runs: readonly ResultFile[]): string[] {
   ];
   let wall = 0;
   let cpu = 0;
+  let count = 0;
   for (const file of measured) {
+    // A run without reference sentences (--sample 0) has no rate, and stays out of the projection.
     const rate = perThousand(file.run.references.map((r) => r.usage));
-    wall += rate.wall;
-    cpu += rate.cpu;
+    if (rate) {
+      wall += rate.wall;
+      cpu += rate.cpu;
+      count++;
+    }
     rows.push(
-      `| ${file.language} | ${file.run.load.wallSeconds.toFixed(1)} | ${rate.wall.toFixed(1)} | ${rate.cpu.toFixed(1)} | ${file.peakMemoryMB ?? ''} | ${file.modelMB ?? ''} |`,
+      `| ${file.language} | ${file.run.load.wallSeconds.toFixed(1)} | ${rate?.wall.toFixed(1) ?? ''} | ${rate?.cpu.toFixed(1) ?? ''} | ${file.peakMemoryMB ?? ''} | ${file.modelMB ?? ''} |`,
     );
   }
-  const count = measured.length;
+  if (!count)
+    return [
+      '### Cost',
+      '',
+      ...rows,
+      '',
+      'No reference sentences were translated, so there is no rate to project.',
+    ];
   const all = count === 1 ? '1 language' : `${count} languages`;
   const projection = [
     `| Messages | Wall time, 1 language | Wall time, ${all} | CPU hours, ${all} |`,
@@ -212,9 +224,9 @@ function wrong(files: readonly ResultFile[]): string[] {
 
 const isWrong = (c: CaseResult) => c.status === 'accepted' && c.checks.some((check) => !check.pass);
 
-function perThousand(usages: readonly Usage[]): { wall: number; cpu: number } {
+function perThousand(usages: readonly Usage[]): { wall: number; cpu: number } | undefined {
   const characters = usages.reduce((sum, u) => sum + u.characters, 0);
-  if (!characters) return { wall: 0, cpu: 0 };
+  if (!characters) return undefined;
   const wall = usages.reduce((sum, u) => sum + u.wallSeconds, 0);
   const cpu = usages.reduce((sum, u) => sum + u.cpuSeconds, 0);
   return { wall: (wall * 1000) / characters, cpu: (cpu * 1000) / characters };

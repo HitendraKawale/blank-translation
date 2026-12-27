@@ -89,12 +89,18 @@ describe('a run', () => {
     expect(report).toContain('| ko | no model |');
     expect(report).toContain('### Cost');
     expect(report).toContain('### Checks passed by suite');
+
+    // Without reference sentences there is no rate, so the projection says so instead of 0 s.
+    const unmeasured = renderReport([{ ...file, sample: 0, run: { ...run, references: [] } }]);
+    expect(unmeasured).toContain('no rate to project');
+    expect(unmeasured).not.toContain('| 300 |');
   });
 });
 
 describe('asMessage', () => {
   it('makes plain text a message that reads back the same', () => {
-    const text = "It's {not} a <x0>tag</x0>, x < y, or #";
-    expect(plain(asMessage(text))).toBe(text);
+    for (const text of ["It's {not} a <x0>tag</x0>, x < y, or #", '{}', '{{', "'{'"]) {
+      expect(plain(asMessage(text))).toBe(text);
+    }
   });
 });
