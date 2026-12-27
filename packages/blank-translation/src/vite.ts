@@ -1,6 +1,7 @@
 import { relative, resolve } from 'node:path';
 import type { Logger, Plugin } from 'vite';
 import { type BuildTranslation, translateInBuild } from './build.ts';
+import { EDITOR_PATH, forward, startEditor } from './dev.ts';
 import { compactLocaleFile, normalizePath } from './locale-files.ts';
 import { transform } from './transform/transform.ts';
 
@@ -12,12 +13,15 @@ export type VitePluginOptions = {
    * `localModel()`. It never calls a hosted model. `false` turns it off.
    */
   readonly translate?: false | BuildTranslation;
+  /** The in-app editor, `<TranslationEditor />` from `blank-translation/editor`. Default: on in `vite dev`. */
+  readonly editor?: boolean;
 };
 
 /** Makes `<T>` and `t()` work. Put it before the React plugin. */
 export function blankTranslation({
   directory = 'locales',
   translate = {},
+  editor = true,
 }: VitePluginOptions = {}): Plugin {
   let root = process.cwd();
   let building = false;
@@ -25,6 +29,19 @@ export function blankTranslation({
   return {
     name: 'blank-translation',
     enforce: 'pre',
+    // In development, each <T> marks its words so the editor can find them on the page.
+    config(_, { command }) {
+      if (command !== 'serve' || !editor) return;
+      return { define: { 'process.env.BLANK_TRANSLATION_EDITOR': JSON.stringify('1') } };
+    },
+    configureServer(server) {
+      if (!editor) return;
+      const target = startEditor(server.config.root, (line) => server.config.logger.warn(line));
+      server.middlewares.use((request, response, next) => {
+        if (!request.url?.startsWith(`${EDITOR_PATH}/`)) return next();
+        target.then((to) => (to ? forward(to, request, response) : next()));
+      });
+    },
     configResolved(config) {
       root = config.root;
       building = config.command === 'build';

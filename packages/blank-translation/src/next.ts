@@ -4,6 +4,7 @@ import { relative, resolve } from 'node:path';
 import type { NextConfig } from 'next';
 import type { TurbopackRuleConfigCollection } from 'next/dist/server/config-shared';
 import { type BuildTranslation, translateInBuild } from './build.ts';
+import { EDITOR_PATH, startEditor } from './dev.ts';
 import { normalizePath } from './locale-files.ts';
 import type { LoaderOptions } from './next-loader.ts';
 
@@ -19,6 +20,8 @@ export type NextPluginOptions = {
    * `localModel()`. It never calls a hosted model. `false` turns it off.
    */
   readonly translate?: false | BuildTranslation;
+  /** The in-app editor, `<TranslationEditor />` from `blank-translation/editor`. Default: on in `next dev`. */
+  readonly editor?: boolean;
 };
 
 type ConfigFunction = (
@@ -62,8 +65,24 @@ function extend(config: NextConfig, options: NextPluginOptions): NextConfig {
     options: loaderOptions,
   };
   const { translate = {} } = options;
+  const editing = options.editor !== false && process.env.NODE_ENV === 'development';
   return {
     ...config,
+    ...(editing
+      ? {
+          // Each <T> marks its words, on the server and in the browser, so the editor finds them.
+          env: { ...config.env, BLANK_TRANSLATION_EDITOR: '1' },
+          // Next calls this once the dev server starts. The editor's requests stay on the app's address.
+          rewrites: async () => {
+            const own = config.rewrites ? await config.rewrites() : [];
+            const target = await startEditor(root, (line) => console.warn(line));
+            if (!target) return own;
+            const rule = { source: `${EDITOR_PATH}/:path*`, destination: `${target}/:path*` };
+            if (Array.isArray(own)) return { beforeFiles: [rule], afterFiles: own, fallback: [] };
+            return { ...own, beforeFiles: [rule, ...(own.beforeFiles ?? [])] };
+          },
+        }
+      : {}),
     // Only `next build` calls this, and before it compiles anything, so the new translations are in
     // the build. Returning null keeps the build ID that Next would make.
     ...(translate === false

@@ -78,6 +78,18 @@ export class LocaleStore {
     return changed;
   }
 
+  /**
+   * Replaces entries, for a person's edit, which wins over what is in the file. Fields that a team added
+   * to an entry, such as a note, stay.
+   */
+  set(entries: Readonly<Record<string, LocaleEntry>>): Promise<void> {
+    return this.#change((current) => {
+      const next = { ...current };
+      for (const [id, entry] of Object.entries(entries)) next[id] = { ...current[id], ...entry };
+      return next;
+    });
+  }
+
   /** Marks entries as approved, so that the app shows them. */
   accept(ids: readonly string[]): Promise<void> {
     const accepted = new Set(ids);

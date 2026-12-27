@@ -74,7 +74,33 @@ export function renderMessage(props: object, translations: Translations): ReactN
     }
     return children;
   };
-  return createElement(Fragment, null, before ? ' ' : null, ...render(nodes), after ? ' ' : null);
+  const words = render(nodes);
+  if (editing()) {
+    // A box-less element tells the in-app editor which words came from which source text. The
+    // source, not the key, because the Next.js plugin can write the translations into the code.
+    words.splice(
+      0,
+      words.length,
+      createElement(
+        'bt-t',
+        { key: 'bt', 'data-bt-source': source, style: { display: 'contents' } },
+        ...words,
+      ),
+    );
+  }
+  return createElement(Fragment, null, before ? ' ' : null, ...words, after ? ' ' : null);
+}
+
+// The plugins replace this exact text with "1" in development, on the server and in the browser.
+declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
+
+function editing(): boolean {
+  try {
+    return process.env.BLANK_TRANSLATION_EDITOR === '1';
+  } catch {
+    // A runtime without process, and no plugin that replaced the text.
+    return false;
+  }
 }
 
 const warned = new Set<string>();

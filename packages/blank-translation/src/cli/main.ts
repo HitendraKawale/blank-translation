@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { Effect } from 'effect';
 import { type Command, parseCommand, type Values } from './args.ts';
 import { check, translate } from './commands.ts';
+import { edit } from './edit.ts';
+import { SetupProblem } from './errors.ts';
 import { init } from './init.ts';
 import { review } from './review.ts';
 import { runCommand } from './run.ts';
@@ -43,6 +45,22 @@ function program(command: Command, values: Values) {
       );
     }
     if (command === 'check') return yield* check(input);
+    if (command === 'edit') {
+      // PORT is how tools such as portless give a server its port.
+      const given = values.port ?? process.env.PORT;
+      const port = given === undefined ? undefined : Number(given);
+      if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) {
+        return yield* new SetupProblem({
+          message: `--port must be a number from 0 to 65535, not "${given}"`,
+        });
+      }
+      if (values.attached) {
+        // The dev server that started it keeps its input open, and closes it on exit, also on a crash.
+        process.stdin.on('end', () => process.kill(process.pid, 'SIGTERM'));
+        process.stdin.resume();
+      }
+      return yield* edit({ ...input, ...(port === undefined ? {} : { port }) });
+    }
     return yield* review({
       ...input,
       ...(values.accept ? { accept: values.accept } : {}),

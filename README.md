@@ -262,6 +262,34 @@ In CI, cache the model folder between builds, or each build downloads the model 
 
 The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model.
 
+## Edit translations in your app
+
+Add the editor inside your provider. It renders nothing in a production build.
+
+```tsx
+import { TranslationEditor } from 'blank-translation/editor';
+import { TranslationProvider } from 'blank-translation/server';
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <TranslationProvider>
+      {children}
+      <TranslationEditor />
+    </TranslationProvider>
+  );
+}
+```
+
+Run the dev server and switch the app to a translated language. A small toolbar shows how many texts on the page need a person, and a hand-drawn note points at each one: "to review", "not translated", or what is broken.
+
+- **Edit a text where it appears.** Turn on the pencil, then click any translated text, also one inside a link or a button. A popover shows the source, a field for each plural form, and the checks as you type.
+- **Approve with ⌘↵.** The locale file changes and the page shows the new words at once, so you see whether they fit. The arrows take you to the next text to check.
+- **Elements stay where they belong.** Tags such as `<x0>` are coloured in the field. Select words and press the element's button to wrap them.
+
+The plugins start the editor's server with the dev server, on the app's own address, so it needs no setup. Only this computer can use it, and the checks refuse a broken translation as they do everywhere else. Text in an attribute, such as a placeholder written with `t()`, has no place on the page to click yet. Turn the editor off with `editor: false` in the plugin options.
+
+The notes are drawn with [neat-annotations](https://github.com/syabro/neat-annotations).
+
 ## Use any model
 
 A model is a function. It gets a batch of messages and returns the text for each `id`.
