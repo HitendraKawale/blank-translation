@@ -208,8 +208,15 @@ function checkValues(source: string, target: string, where: string, report: Repo
   // still the numbers of the source. "1.234" in the source can be 1234 or 1.234, so a decimal with
   // three digits after the point, such as Arabic "١٫٢٣٤", also counts as 1234.
   const numbers = new Set([...exactNumbers(to, true, true), ...exactNumbers(to, false, true)]);
+  // "A-123 456 items" may be a code and a count, not 123456. When the translation has each group
+  // as a number of its own, it kept them. A group inside another grouped number does not count, so
+  // an IBAN with a group repeated or dropped is still caught.
+  const grouped = groupedNumbers(from);
+  const alone = singleGroups(to);
   for (const number of exactNumbers(from)) {
-    if (!numbers.has(number)) report('reject', 'value-lost', number + where);
+    if (numbers.has(number)) continue;
+    if (grouped.get(number)?.every((group) => alone.has(group))) continue;
+    report('reject', 'value-lost', number + where);
   }
 }
 
@@ -230,10 +237,14 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
  */
 function exactNumbers(text: string, spaces = true, both = false): string[] {
   const raw = toAscii(text);
-  const ascii = raw
-    .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
-    .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
-  const joined = spaces ? ascii.replace(/\d+(?:[ \u00a0\u202f]\d+)+/g, joinGroups) : ascii;
+  const ascii = withoutSeparators(raw);
+  const joined = spaces
+    ? ascii.replace(SPACED, (run) =>
+        groupsOf(run)
+          .map((g) => g.join(''))
+          .join(' '),
+      )
+    : ascii;
   // A sign only after a space or a bracket: the hyphen in "A-48213" or "2025-2026" is not one.
   const sign = '((?<=^|[\\s(])[-\u2212])?';
   const long = [...joined.matchAll(new RegExp(`${sign}(\\d+)`, 'g'))]
@@ -253,37 +264,59 @@ function exactNumbers(text: string, spaces = true, both = false): string[] {
 }
 
 /**
- * Joins the groups of a space-separated run that are one number, as in "10 000" or
+ * Splits a space-separated run into the numbers it holds. Groups are one number, as in "10 000" or
  * "DE89 3704 0044 0532 0130 00": groups of three or four digits, after a first group that is no
  * longer, with a shorter last group only after two full ones. Groups of four, as in a card number or
  * an IBAN, need three groups at least, because "A-1234 2026" is a code and a year. "48213 03/04/2026"
  * is two numbers too.
  */
-function joinGroups(run: string): string {
+function groupsOf(run: string): string[][] {
   const groups = run.split(/[ \u00a0\u202f]/);
-  const out: string[] = [];
+  const out: string[][] = [];
   let i = 0;
   while (i < groups.length) {
     const first = groups[i] ?? '';
     const size = groups[i + 1]?.length ?? 0;
-    if ((size !== 3 && size !== 4) || first.length > size) {
-      out.push(first);
-      i++;
-      continue;
-    }
     let end = i + 1;
     while (groups[end + 1]?.length === size) end++;
     const last = groups[end + 1];
     if (last !== undefined && last.length < size && end - i >= 2) end++;
-    if (size === 4 && end - i < 2) {
-      out.push(first);
+    // Groups of four need three groups at least, as in a card number or an IBAN.
+    const isNumber =
+      (size === 3 || size === 4) && first.length <= size && (size === 3 || end - i >= 2);
+    if (!isNumber) {
+      out.push([first]);
       i++;
       continue;
     }
-    out.push(groups.slice(i, end + 1).join(''));
+    out.push(groups.slice(i, end + 1));
     i = end + 1;
   }
-  return out.join(' ');
+  return out;
+}
+
+/** Thousands separators removed, as in "1,000,000", "1.000" and Indian "1,00,000". */
+function withoutSeparators(ascii: string): string {
+  return ascii
+    .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
+    .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
+}
+
+const SPACED = /\d+(?:[ \u00a0\u202f]\d+)+/g;
+
+/** The numbers that `exactNumbers` joins from groups, such as 123456 from "123 456", with their groups. */
+function groupedNumbers(text: string): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const [run] of withoutSeparators(toAscii(text)).matchAll(SPACED)) {
+    for (const groups of groupsOf(run)) if (groups.length > 1) found.set(groups.join(''), groups);
+  }
+  return found;
+}
+
+/** Numbers written on their own, not as a group of a longer number. */
+function singleGroups(text: string): Set<string> {
+  const runs = withoutSeparators(toAscii(text)).match(/\d+(?:[ \u00a0\u202f]\d+)*/g) ?? [];
+  return new Set(runs.filter((run) => !/\s/.test(run)));
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */

@@ -564,6 +564,17 @@ describe('checkTranslation reads numbers the way people write them', () => {
     expect(lost('Valid 2025-2026', 'Gültig 2025-2026', 'de')).toEqual([]);
   });
 
+  test('a code and a count of three digits each may be written apart', () => {
+    expect(
+      lost(
+        'Order A-123 456 items shipped in 2026.',
+        'El pedido A-123 envió 456 artículos en 2026.',
+        'es',
+      ),
+    ).toEqual([]);
+    expect(lost('Up to 1 000 000 requests', 'Bis zu 1 000 Anfragen', 'de')).toHaveLength(1);
+  });
+
   test('a code and a year of four digits each are two numbers', () => {
     expect(lost('Order A-1234 2026 shipped.', 'El pedido A-1234 se envió en 2026.', 'es')).toEqual(
       [],
