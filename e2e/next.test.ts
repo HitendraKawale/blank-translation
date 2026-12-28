@@ -47,7 +47,7 @@ test('shows an edited translation at once', async ({ page }, { project }) => {
   await page.goto('/pl');
   await expect(page.locator('h1')).toHaveText('Dzień dobry, Ada');
   await whileEdited(
-    page,
+    page.getByRole('button', { name: 'Odbierz' }),
     '../examples/next/locales/pl.json',
     '"Odbierz"',
     '"Pobierz"',
@@ -63,7 +63,7 @@ test('shows edited source text at once', async ({ page }, { project }) => {
   await page.goto('/pl');
   await expect(page.locator('h1')).toHaveText('Dzień dobry, Ada');
   await whileEdited(
-    page,
+    page.locator('h1'),
     '../examples/next/app/[locale]/page.tsx',
     'Good morning',
     'Good evening',

@@ -54,15 +54,19 @@ export async function countUp(page: Page, texts: readonly string[]): Promise<voi
   await expect(page).toHaveURL(/#unread$/);
 }
 
-/** Changes a source file once React runs the page, while the test runs, and always puts it back. */
+/**
+ * Changes a source file while the test runs, and always puts it back. It waits until React owns
+ * `watched`, the element the test expects to change: a client component can hydrate after the rest
+ * of the page.
+ */
 export async function whileEdited(
-  page: Page,
+  watched: Locator,
   path: string,
   from: string,
   to: string,
   run: () => Promise<void>,
 ) {
-  await hydrated(page.locator('h1'));
+  await hydrated(watched);
   const original = await readFile(path, 'utf8');
   if (!original.includes(from)) throw new Error(`${path} does not contain "${from}"`);
   await writeFile(path, original.replace(from, to));

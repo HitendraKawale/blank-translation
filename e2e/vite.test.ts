@@ -30,7 +30,7 @@ test('shows edited source text at once', async ({ page }, { project }) => {
   test.skip(project.name !== 'vite-dev', 'development only');
   await page.goto('/');
   await whileEdited(
-    page,
+    page.getByRole('button', { name: 'Switch role' }),
     '../examples/vite/src/inbox.tsx',
     'Switch role',
     'Change role',
