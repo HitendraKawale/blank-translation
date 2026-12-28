@@ -313,10 +313,14 @@ function groupedNumbers(text: string): Map<string, string[]> {
   return found;
 }
 
-/** Numbers written on their own, not as a group of a longer number. */
+/**
+ * Numbers written on their own, not as a group of a longer number. Groups joined by a space, a
+ * hyphen, a dash, a point or a slash are one number, as in "DE89-3704-0044".
+ */
 function singleGroups(text: string): Set<string> {
-  const runs = withoutSeparators(toAscii(text)).match(/\d+(?:[ \u00a0\u202f]\d+)*/g) ?? [];
-  return new Set(runs.filter((run) => !/\s/.test(run)));
+  const runs =
+    withoutSeparators(toAscii(text)).match(/\d+(?:[ \u00a0\u202f\-\u2010-\u2013./]\d+)*/g) ?? [];
+  return new Set(runs.filter((run) => /^\d+$/.test(run)));
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */

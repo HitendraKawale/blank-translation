@@ -573,6 +573,9 @@ describe('checkTranslation reads numbers the way people write them', () => {
       ),
     ).toEqual([]);
     expect(lost('Up to 1 000 000 requests', 'Bis zu 1 000 Anfragen', 'de')).toHaveLength(1);
+    expect(
+      lost('IBAN: DE89 3704 0044 0532 0130 00', 'IBAN: DE89-3704-0044-0044-0532-0130-00', 'de'),
+    ).toHaveLength(1);
   });
 
   test('a code and a year of four digits each are two numbers', () => {
