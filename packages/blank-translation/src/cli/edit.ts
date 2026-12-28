@@ -257,7 +257,11 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
     const target = targetOf(fieldsFor(text.source, current, locale, config.sourceLocale), edit);
     const result = check(text, target, locale);
     if (result.verdict === 'reject') return { status: 422, body: { target, ...result } };
-    // Approving is the person's decision, so a text with notes to review can be approved.
+    // Approving is the person's decision, so a text with notes to review can be approved. A missing
+    // glossary word is not a note but a rule, which check enforces on every approved text.
+    const missing = result.issues.filter((issue) => issue.code === 'term-missing');
+    if (approve && missing.length)
+      return { status: 422, body: { target, verdict: 'reject', issues: missing } };
     const entry = { source: text.source, target, state: approve ? 'accepted' : 'review' } as const;
     const directory = join(root, config.directory);
     await run(

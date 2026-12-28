@@ -141,7 +141,10 @@ export function planReview(
         continue;
       }
       for (const { locale, id, entry, issues } of found) {
-        const broken = issues.filter((issue) => issue.severity === 'reject');
+        // A glossary word is a rule: a person adds it, or adds the form they used to the glossary.
+        const broken = issues.filter(
+          (issue) => issue.severity === 'reject' || issue.code === 'term-missing',
+        );
         if (flag === 'accept' && broken.length) {
           const why = `${locale} "${id}" cannot be approved: ${broken.map((i) => `${i.code}: ${i.detail}`).join('; ')}. Fix the target in ${locale}.json or reject it.`;
           // "all" approves what it can. A key that names this text is a mistake.

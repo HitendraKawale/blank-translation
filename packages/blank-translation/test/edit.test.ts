@@ -72,11 +72,11 @@ const model: Model = async () => ({});
 const config = () => blankTranslation({ sourceLocale: 'en', locales: ['en', 'de'], model });
 
 /** Starts the editor for the length of `use`. */
-const withEditor = (use: (editor: Editor) => Promise<void>) =>
+const withEditor = (use: (editor: Editor) => Promise<void>, setup = config()) =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const editor = yield* startEditor({ root, config: config() });
+        const editor = yield* startEditor({ root, config: setup });
         yield* Effect.promise(() => use(editor));
       }),
     ).pipe(Effect.provide(diskLayer(() => {}))),
@@ -218,4 +218,32 @@ describe('the editor server', () => {
       });
     });
   });
+});
+
+test('the editor saves a text without a glossary word for later, but does not approve it', async () => {
+  const setup = blankTranslation({
+    sourceLocale: 'en',
+    locales: ['en', 'de'],
+    model,
+    terms: { email: { de: 'E-Mail' } },
+  });
+  await mkdir(join(root, 'locales'));
+  await withEditor(async (editor) => {
+    const id = await idOf(editor, 'Turn off email notifications');
+    const body = { id, target: 'Benachrichtigungen ausschalten' };
+    const approved = await call(editor, '/api/save?locale=de', {
+      method: 'POST',
+      body: { ...body, approve: true },
+    });
+    expect(approved.status).toBe(422);
+    expect(JSON.parse(approved.body).issues[0].code).toBe('term-missing');
+    const later = await call(editor, '/api/save?locale=de', {
+      method: 'POST',
+      body: { ...body, approve: false },
+    });
+    expect(later.status).toBe(200);
+    expect(JSON.parse(await readFile(join(root, 'locales/de.json'), 'utf8'))[id].state).toBe(
+      'review',
+    );
+  }, setup);
 });

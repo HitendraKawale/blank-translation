@@ -206,7 +206,10 @@ const translateLocale = Effect.fn('translateLocale')(function* (
 
 // ---- check ----
 
-/** Fails when a language misses a text or a file has a broken translation. Calls no model. */
+/**
+ * Fails when a language misses a text, a file has a broken translation, or an accepted translation
+ * lacks a word of the glossary, which can happen when the glossary changes. Calls no model.
+ */
 export const check = Effect.fn('check')(function* (input: CommandInput) {
   const { root, config } = input;
   const out = yield* Output;
@@ -237,7 +240,9 @@ export const check = Effect.fn('check')(function* (input: CommandInput) {
         context: modelContext(message),
         ...termsOf(config, locale),
       });
-      if (verdict !== 'reject') continue;
+      // A text for review may lack a glossary word: a person fixes it before approving.
+      const glossary = entry.state === 'accepted' && issues.some((i) => i.code === 'term-missing');
+      if (verdict !== 'reject' && !glossary) continue;
       problems++;
       lines.push(`  broken   ${locale}.json "${message.id}"  ${entry.target}`);
       for (const issue of issues) lines.push(`           ${issue.code}: ${issue.detail}`);

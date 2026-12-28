@@ -202,7 +202,7 @@ terms: {
 },
 ```
 
-A hosted model gets the words of each batch in its prompt. A translation of a text with the source word must contain one of the given words, without case, so the stem `widerruf` covers "Widerruf" and "widerrufen". A source word is found at the start of a word, so `withdraw` also covers "withdrawal". A translation without the word goes back to the model with the reason, or to the next model in the list. When no model gets it right, the last answer waits for review with the issue `term-missing`, so a person can fix one word instead of writing the whole text.
+A hosted model gets the words of each batch in its prompt. A translation of a text with the source word must contain one of the given words, without case, so the stem `widerruf` covers "Widerruf" and "widerrufen". A source word is found at the start of a word, so `withdraw` also covers "withdrawal". A translation without the word goes back to the model with the reason, or to the next model in the list. When no model gets it right, the last answer waits for review with the issue `term-missing`, so a person can fix one word instead of writing the whole text. A text without the word cannot be approved, in `review` or in the editor, and `check` fails on an accepted text without it, such as one translated before you added the word. When the right translation uses another form, add that form to the list.
 
 `npx blank-translation review` lists the texts that wait, each with its key and the reason. Approve one with `--accept <key>`, or delete it with `--reject <key>` so that the next `translate` tries again. The first characters of a key are enough, and `--accept all` approves every text that passes the checks. You can also set `state` to `accepted` in the file yourself.
 

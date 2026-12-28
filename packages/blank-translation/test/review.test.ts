@@ -66,3 +66,23 @@ test('a context copied into the translation is found by review too, so it cannot
   const saved = JSON.parse(await readFile(join(root, 'locales/de.json'), 'utf8'));
   expect(saved[message?.id ?? ''].state).toBe('review');
 });
+
+test('a text without a glossary word cannot be approved', async () => {
+  const withTerms = (accept: string[]) =>
+    reviewCommand({
+      root,
+      log: (line) => log.push(line),
+      config: blankTranslation({
+        sourceLocale: 'en',
+        locales: ['en', 'de'],
+        model: async () => ({}),
+        terms: { save: { de: 'sichern' } },
+      }),
+      accept,
+    });
+  expect(await withTerms(['aaaa'])).toBe(false);
+  expect(log.join('\n')).toContain('cannot be approved: term-missing: "save" should be sichern');
+  expect(JSON.parse(await readFile(join(root, 'locales/de.json'), 'utf8')).aaaa1111.state).toBe(
+    'review',
+  );
+});
