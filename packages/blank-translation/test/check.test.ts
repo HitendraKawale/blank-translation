@@ -640,3 +640,11 @@ describe('checkTranslation reads links and digits as they are', () => {
     ).toBe('accept');
   });
 });
+
+test('a point before three digits may be a decimal point or a thousands separator', () => {
+  const verdict = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale }).verdict;
+  expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٤ كغ', 'ar')).toBe('accept');
+  expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٥ كغ', 'ar')).toBe('reject');
+  expect(verdict('Up to 1,234 requests', 'Bis zu 1.234 Anfragen', 'de')).toBe('accept');
+});

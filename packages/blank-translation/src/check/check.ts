@@ -205,8 +205,14 @@ function checkValues(source: string, target: string, where: string, report: Repo
     if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
   }
   // A translation can put two numbers side by side, as in "48213 03/04/2026". Read apart, they are
-  // still the numbers of the source.
-  const numbers = new Set([...exactNumbers(to), ...exactNumbers(to, false)]);
+  // still the numbers of the source. "1.234" in the source can be 1234 or 1.234, so a decimal with
+  // three digits after the point, such as Arabic "١٫٢٣٤", also counts as 1234.
+  const numbers = new Set(
+    [...exactNumbers(to), ...exactNumbers(to, false)].flatMap((n) => [
+      n,
+      n.replace(/^(-?\d+)\.(\d{3})$/, '$1$2'),
+    ]),
+  );
   for (const number of exactNumbers(from)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number + where);
   }
