@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 
@@ -19,11 +19,31 @@ export const test = base.extend<{ problems: string[] }>({
   ],
 });
 
+/**
+ * Waits until React owns `element`. In development the server HTML shows before React hydrates it,
+ * and on a slow machine long after the load event. A test that changes the page or a source file
+ * before then gets a hydration mismatch that a person would never see. React keeps its fiber on each
+ * element under a key that starts with `__reactFiber$`.
+ */
+export async function hydrated(element: Locator): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        element.evaluate((node) =>
+          Object.keys(node).some((key) => key.startsWith('__reactFiber$')),
+        ),
+      { message: 'React has not hydrated the element' },
+    )
+    .toBe(true);
+}
+
 /** Counts up in a language where the link stands first or the word changes, and checks that React keeps the link. */
 export async function countUp(page: Page, texts: readonly string[]): Promise<void> {
   const text = page.locator('#client');
   const link = text.locator('a');
   await expect(text).toHaveText(texts[0] ?? '');
+  // The mark must go on the element React hydrated, or React reports it as a mismatch.
+  await hydrated(link);
   await link.evaluate((element) => element.setAttribute('data-same', 'yes'));
   for (const expected of texts.slice(1)) {
     await page.locator('section button').first().click();
@@ -34,13 +54,15 @@ export async function countUp(page: Page, texts: readonly string[]): Promise<voi
   await expect(page).toHaveURL(/#unread$/);
 }
 
-/** Changes a source file while the test runs, and always puts it back. */
+/** Changes a source file once React runs the page, while the test runs, and always puts it back. */
 export async function whileEdited(
+  page: Page,
   path: string,
   from: string,
   to: string,
   run: () => Promise<void>,
 ) {
+  await hydrated(page.locator('h1'));
   const original = await readFile(path, 'utf8');
   if (!original.includes(from)) throw new Error(`${path} does not contain "${from}"`);
   await writeFile(path, original.replace(from, to));
