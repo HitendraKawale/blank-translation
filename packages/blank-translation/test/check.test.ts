@@ -532,3 +532,62 @@ test('an address before a Japanese particle, and two numbers side by side, are k
     check('Order A-48213 shipped on 03/04/2026.', 'आदेश A-48213 03/04/2026 को भेजा गया।', 'hi'),
   ).toEqual([]);
 });
+
+describe('checkTranslation reads numbers the way people write them', () => {
+  const lost = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale })
+      .issues.filter((i) => i.code === 'value-lost')
+      .map((i) => i.detail);
+
+  test('a code next to a date is two numbers', () => {
+    expect(
+      lost('Order A-48213 03/04/2026 shipped.', 'आदेश A-48213 को 03/04/2026 को भेजा गया।', 'hi'),
+    ).toEqual([]);
+  });
+
+  test('Indian grouping is the same number', () => {
+    expect(lost('Up to 100,000 requests', 'अधिकतम 1,00,000 अनुरोध', 'hi')).toEqual([]);
+    expect(lost('Up to 100,000 requests', 'अधिकतम 1,00,001 अनुरोध', 'hi')).toEqual(['100000']);
+  });
+
+  test('a minus sign is part of the number', () => {
+    expect(
+      lost('A change of -1.5% per month', 'Eine Veränderung von 1,5 % pro Monat', 'de'),
+    ).toEqual(['-1.5']);
+    expect(
+      lost('A change of 1.5% per month', 'Eine Veränderung von -1,5 % pro Monat', 'de'),
+    ).toEqual(['1.5']);
+    expect(
+      lost('A change of -1.5% per month', 'Eine Veränderung von −1,5 % pro Monat', 'de'),
+    ).toEqual([]);
+    expect(lost('Valid 2025-2026', 'Gültig 2025-2026', 'de')).toEqual([]);
+  });
+
+  test('an IBAN that loses its last group is caught', () => {
+    expect(
+      lost('IBAN: DE89 3704 0044 0532 0130 00', 'IBAN : DE89 3704 0044 0532 0130', 'fr'),
+    ).toHaveLength(1);
+  });
+});
+
+test('a translation without the plural keeps the values of every source case', () => {
+  const source =
+    '{n, plural, one {Use code 481302 for {n} file} other {Use code 990011 for {n} files}}';
+  expect(
+    checkTranslation({ source, target: '{n}個のファイルにコード481302を使用', locale: 'ja' })
+      .issues,
+  ).toContainEqual({ severity: 'reject', code: 'value-lost', detail: '990011' });
+});
+
+test('a link may not move to another case of a select', () => {
+  const source = '{p, select, pro {See https://x.example/pro} other {See https://x.example/free}}';
+  const swapped =
+    '{p, select, pro {Siehe https://x.example/free} other {Siehe https://x.example/pro}}';
+  expect(checkTranslation({ source, target: swapped, locale: 'de' })).toEqual({
+    verdict: 'review',
+    issues: [
+      { severity: 'review', code: 'value-lost', detail: 'https://x.example/pro when p=pro' },
+      { severity: 'review', code: 'value-lost', detail: 'https://x.example/free when p=other' },
+    ],
+  });
+});

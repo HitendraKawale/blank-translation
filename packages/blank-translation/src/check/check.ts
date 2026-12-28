@@ -161,14 +161,14 @@ function checkText(from: Side, to: Side, report: Report): void {
   for (const url of to.text.match(URL_PATTERN) ?? []) {
     if (!from.text.includes(url)) report('review', 'new-url', url);
   }
-  // A link can point to a page in the reader's language, so a person decides.
-  for (const url of from.text.match(URL_PATTERN) ?? []) {
-    if (!to.text.includes(url)) report('review', 'value-lost', url);
-  }
-  // Case by case, so a code cannot move to another case of a plural or select.
+  // Case by case, so a code cannot move to another case of a plural or select. A case of the
+  // translation that stands for several cases of the source, as when Japanese drops a plural, must
+  // keep the values of each of them.
   for (const variant of to.variants) {
-    const original = from.variants.find((o) => sameSituation(o, variant, from.choices));
-    if (original) checkValues(original.text, variant.text, when(variant), report);
+    for (const original of from.variants) {
+      if (sameSituation(original, variant, from.choices))
+        checkValues(original.text, variant.text, when(variant), report);
+    }
   }
   const before = longest(from.variants);
   const after = longest(to.variants);
@@ -179,14 +179,20 @@ function checkText(from: Side, to: Side, report: Report): void {
   }
 }
 
-/** Email addresses and numbers that no translation writes in words must reach the reader unchanged. */
+/**
+ * Links, email addresses and numbers that no translation writes in words must reach the reader
+ * unchanged. A link can point to a page in the reader's language, so a lost link goes to a person.
+ */
 function checkValues(source: string, target: string, where: string, report: Report): void {
+  for (const url of source.match(URL_PATTERN) ?? []) {
+    if (!target.includes(url)) report('review', 'value-lost', url + where);
+  }
   const addresses = new Set((target.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
   for (const address of source.match(EMAIL) ?? []) {
     if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
   }
-  // A translation can put two numbers side by side, as in "A-48213 03/04/2026" in Hindi. Read
-  // apart, they are still the numbers of the source.
+  // A translation can put two numbers side by side, as in "48213 03/04/2026". Read apart, they are
+  // still the numbers of the source.
   const numbers = new Set([...exactNumbers(target), ...exactNumbers(target, false)]);
   for (const number of exactNumbers(source)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number + where);
@@ -199,21 +205,59 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 /**
  * Numbers that no translation writes in words: four digits or more, such as a year, an IBAN, an
  * order number or a one-time code, and numbers with a decimal part, such as a rate of 1.5%. They are
- * in ASCII digits. A model may write them in the target's digits or group them differently, so
- * "١٠٬٠٠٠", "10.000" and "10 000" are all 10000 and "1,5" is 1.5, but a digit it drops or changes
- * is caught. A date may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
+ * in ASCII digits, with a minus sign when they have one. A model may write them in the target's
+ * digits or group them differently, so "١٠٬٠٠٠", "10.000", "10 000" and "1,00,000" are read as the
+ * same kind of number and "1,5" is 1.5, but a digit or a sign it drops or changes is caught. A date
+ * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
+ *
+ * With `spaces`, digit groups split by spaces ("DE89 3704 0044", "10 000") are one number. Without
+ * it, each group is read on its own.
  */
 function exactNumbers(text: string, spaces = true): string[] {
-  const ascii = toAscii(text);
-  // Thousands ("1,000,000") and, with `spaces`, groups split by spaces ("DE89 3704 0044") are one number.
-  const group = spaces
-    ? /(\d)(?:[.,'’٬](?=\d{3}(?!\d))|[ \u00a0\u202f](?=\d))/g
-    : /(\d)[.,'’٬](?=\d{3}(?!\d))/g;
-  const joined = ascii.replace(group, '$1');
-  const long = (joined.match(/\d+/g) ?? []).filter((n) => n.length >= 4);
+  const ascii = toAscii(text)
+    .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
+    .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
+  const joined = spaces ? ascii.replace(/\d+(?:[ \u00a0\u202f]\d+)+/g, joinGroups) : ascii;
+  // A sign only after a space or a bracket: the hyphen in "A-48213" or "2025-2026" is not one.
+  const sign = '((?<=^|[\\s(])[-\u2212])?';
+  const long = [...joined.matchAll(new RegExp(`${sign}(\\d+)`, 'g'))]
+    .filter(([, , digits]) => (digits ?? '').length >= 4)
+    .map(([, minus, digits]) => (minus ? '-' : '') + digits);
   // Not a part of "31.12.2025" or "v1.2.3", whose parts are the long numbers or a version.
-  const decimal = /(?<![\d.,٫])(\d+)[.,٫](\d+)(?![.,٫]?\d)/g;
-  return [...long, ...[...joined.matchAll(decimal)].map(([, whole, part]) => `${whole}.${part}`)];
+  const decimal = new RegExp(`(?<![\\d.,٫])${sign}(\\d+)[.,٫](\\d+)(?![.,٫]?\\d)`, 'g');
+  return [
+    ...long,
+    ...[...joined.matchAll(decimal)].map(
+      ([, minus, whole, part]) => `${minus ? '-' : ''}${whole}.${part}`,
+    ),
+  ];
+}
+
+/**
+ * Joins the groups of a space-separated run that are one number, as in "10 000" or
+ * "DE89 3704 0044 0532 0130 00": groups of three or four digits, after a first group that is no
+ * longer, with a shorter last group only after two full ones. "48213 03/04/2026" is two numbers.
+ */
+function joinGroups(run: string): string {
+  const groups = run.split(/[ \u00a0\u202f]/);
+  const out: string[] = [];
+  let i = 0;
+  while (i < groups.length) {
+    const first = groups[i] ?? '';
+    const size = groups[i + 1]?.length ?? 0;
+    if ((size !== 3 && size !== 4) || first.length > size) {
+      out.push(first);
+      i++;
+      continue;
+    }
+    let end = i + 1;
+    while (groups[end + 1]?.length === size) end++;
+    const last = groups[end + 1];
+    if (last !== undefined && last.length < size && end - i >= 2) end++;
+    out.push(groups.slice(i, end + 1).join(''));
+    i = end + 1;
+  }
+  return out.join(' ');
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */
