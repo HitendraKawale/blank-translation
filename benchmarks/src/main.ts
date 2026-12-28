@@ -25,8 +25,10 @@ Translates every suite and a sample of FLORES-200 and DGT sentences with the loc
 writes results/<engine>/<language>.json and results/README.md. Each engine and language runs in its
 own process, so load time and memory are measured from a clean start.
 
-A run with --suite or another --sample is partial: its results and report go to runs/ in the data
-cache, so they never replace or mix with the full results.
+A run with --suite or another --sample is partial: its results and report go to runs/<scope>/ in
+the data cache, where the scope names the suites and the sample. Partial runs never replace the full
+results, and runs with different scopes never share a report. --report-only takes the same options
+to find a partial report.
 
 Options:
   --engine <nllb|opus-mt>  Engine to run. Repeat for several. Default: both.
@@ -73,8 +75,10 @@ if (!Number.isInteger(sample) || sample < 0)
   fail(`--sample must be a whole number, not "${values.sample}"`);
 const modelCache = values['model-cache'] ?? join(cacheBase(), 'blank-translation', 'models');
 const dataCache = values['data-cache'] ?? join(cacheBase(), 'blank-translation', 'bench');
-// A partial run must not overwrite a full result, or the report would compare unlike runs.
-const out = !values.suite && sample === FULL_SAMPLE ? RESULTS : join(dataCache, 'runs');
+// A partial run must not overwrite a full result, and partial runs with different suites or samples
+// must not share a folder, or the report would compare unlike runs.
+const scope = `${values.suite ? [...new Set(values.suite)].sort().join('+') : 'all'}-sample-${sample}`;
+const out = !values.suite && sample === FULL_SAMPLE ? RESULTS : join(dataCache, 'runs', scope);
 
 if (values.child) {
   const [engine] = engines;
@@ -86,7 +90,7 @@ if (values.child) {
 } else {
   const failed = values['report-only'] ? [] : await parent();
   await writeReport();
-  if (failed.length) fail(`the run crashed for ${failed.join(', ')}. The report shows this.`);
+  if (failed.length) fail(`no result for ${failed.join(', ')}. The report shows why.`);
 }
 
 /**
@@ -116,17 +120,22 @@ async function parent(): Promise<string[]> {
         language,
         ...forwarded,
       ];
-      const ending = await new Promise<string | undefined>((resolve, reject) => {
+      // A child that never started is a host error, not a crash, but it also leaves no result.
+      const ending = await new Promise<string | undefined>((resolve) => {
         const worker = spawn(process.execPath, args, { stdio: 'inherit' });
-        worker.on('error', reject);
+        worker.on('error', (error) => resolve(`the run could not start: ${error.message}`));
         worker.on('exit', (code, signal) =>
-          resolve(code === 0 ? undefined : signal ? `signal ${signal}` : `exit code ${code}`),
+          resolve(
+            code === 0
+              ? undefined
+              : `the run crashed: ${signal ? `signal ${signal}` : `exit code ${code}`}`,
+          ),
         );
       });
       if (ending === undefined) continue;
-      console.error(`${engine} ${language}: the run stopped with ${ending}`);
+      console.error(`${engine} ${language}: ${ending}`);
       failed.push(`${engine} ${language}`);
-      await save({ ...header(engine, language), unavailable: `the run crashed: ${ending}` });
+      await save({ ...header(engine, language), unavailable: ending });
     }
   }
   return failed;
