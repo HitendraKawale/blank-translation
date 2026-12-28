@@ -106,6 +106,8 @@ export function transform(
     }
     if (node.type === 'BlockStatement' || node.type === 'Program')
       scope = withStatements(node.body, scope);
+    // The value a switch tests is outside its cases, so it keeps the scope from before.
+    const outside = scope;
     // All cases of a switch share one scope: `case 1: const t = useT();` declares t for them all.
     if (node.type === 'SwitchStatement')
       scope = withStatements(
@@ -132,7 +134,8 @@ export function transform(
     if (types) typeScopes.push(types);
     // Children first, so that a `t()` inside an attribute of `<T>` is already rewritten.
     for (const child of childrenOf(node)) {
-      visit(child, scope, isAsync);
+      const discriminant = node.type === 'SwitchStatement' && child === node.discriminant;
+      visit(child, discriminant ? outside : scope, isAsync);
       // props.t = (text) => text.toUpperCase(): from here on in this block, props.t is not a translator.
       const key =
         node.type === 'BlockStatement' || node.type === 'Program' ? memberAssigned(child) : null;

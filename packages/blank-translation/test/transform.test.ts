@@ -169,6 +169,12 @@ describe('t()', () => {
     expect(messages.map((m) => m.source)).toEqual(['Home']);
   });
 
+  test('the value of a switch keeps the scope from before its cases', () => {
+    const code =
+      "function A(t, x) { switch (t(x)) { case 1: const t = useT(); return t('Home'); } }";
+    expect(run(code).messages.map((m) => m.source)).toEqual(['Home']);
+  });
+
   test.each([
     ['Promise.all', "const [user, t] = await Promise.all([getUser(), getT()]); return t('Home');"],
     ['a direct call', "return (await getT())('Home');"],
