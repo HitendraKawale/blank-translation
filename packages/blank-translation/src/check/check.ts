@@ -254,7 +254,9 @@ function exactNumbers(text: string, spaces = true, both = false): string[] {
 /**
  * Joins the groups of a space-separated run that are one number, as in "10 000" or
  * "DE89 3704 0044 0532 0130 00": groups of three or four digits, after a first group that is no
- * longer, with a shorter last group only after two full ones. "48213 03/04/2026" is two numbers.
+ * longer, with a shorter last group only after two full ones. Groups of four, as in a card number or
+ * an IBAN, need three groups at least, because "A-1234 2026" is a code and a year. "48213 03/04/2026"
+ * is two numbers too.
  */
 function joinGroups(run: string): string {
   const groups = run.split(/[ \u00a0\u202f]/);
@@ -272,6 +274,11 @@ function joinGroups(run: string): string {
     while (groups[end + 1]?.length === size) end++;
     const last = groups[end + 1];
     if (last !== undefined && last.length < size && end - i >= 2) end++;
+    if (size === 4 && end - i < 2) {
+      out.push(first);
+      i++;
+      continue;
+    }
     out.push(groups.slice(i, end + 1).join(''));
     i = end + 1;
   }

@@ -564,6 +564,13 @@ describe('checkTranslation reads numbers the way people write them', () => {
     expect(lost('Valid 2025-2026', 'Gültig 2025-2026', 'de')).toEqual([]);
   });
 
+  test('a code and a year of four digits each are two numbers', () => {
+    expect(lost('Order A-1234 2026 shipped.', 'El pedido A-1234 se envió en 2026.', 'es')).toEqual(
+      [],
+    );
+    expect(lost('Card 4111 1111 1111 1111', 'Karte 4111 1111 1111 1112', 'de')).toHaveLength(1);
+  });
+
   test('an IBAN that loses its last group is caught', () => {
     expect(
       lost('IBAN: DE89 3704 0044 0532 0130 00', 'IBAN : DE89 3704 0044 0532 0130', 'fr'),
