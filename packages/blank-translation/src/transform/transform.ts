@@ -109,11 +109,18 @@ export function transform(
     // The value a switch tests is outside its cases, so it keeps the scope from before.
     const outside = scope;
     // All cases of a switch share one scope: `case 1: const t = useT();` declares t for them all.
+    // Only the declarations: an assignment runs only in its own case, so it is applied there.
     if (node.type === 'SwitchStatement')
       scope = withStatements(
-        node.cases.flatMap((each) => each.consequent),
+        node.cases.flatMap((each) =>
+          each.consequent.filter(
+            (statement) =>
+              statement.type === 'VariableDeclaration' || statement.type === 'FunctionDeclaration',
+          ),
+        ),
         scope,
       );
+    if (node.type === 'SwitchCase') scope = withStatements(node.consequent, scope);
     // A loop or catch variable hides a translator of the same name, also `props` in `props.t`.
     const hidden =
       node.type === 'ForOfStatement' || node.type === 'ForInStatement'
