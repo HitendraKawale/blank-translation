@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3920,
+  "peakMemoryMB": 3942,
   "run": {
     "language": "zh",
     "load": {
-      "wallSeconds": 2.465036833,
-      "cpuSeconds": 4.353803,
+      "wallSeconds": 2.2917867500000004,
+      "cpuSeconds": 4.135154,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 91.930105209,
-      "cpuSeconds": 325.127778,
+      "wallSeconds": 87.283484875,
+      "cpuSeconds": 308.912233,
       "characters": 2926,
       "messages": 62
     },
@@ -320,9 +320,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "关于你的账单的问题? 电子邮件发送到acme.example或拨打+49 30 1234567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -975,10 +977,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 22.715090874659918,
-        "passed": 0.98,
+        "passed": 0.94,
         "usage": {
-          "wallSeconds": 142.709590292,
-          "cpuSeconds": 491.599525,
+          "wallSeconds": 129.050412875,
+          "cpuSeconds": 453.495593,
           "characters": 6906,
           "messages": 50
         }

@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3343,
+  "peakMemoryMB": 3301,
   "run": {
     "language": "ja",
     "load": {
-      "wallSeconds": 3.0695655,
-      "cpuSeconds": 4.949928,
+      "wallSeconds": 2.552582292,
+      "cpuSeconds": 3.893187,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 142.42232995799998,
-      "cpuSeconds": 400.938018,
+      "wallSeconds": 71.01241187500001,
+      "cpuSeconds": 259.550632,
       "characters": 2926,
       "messages": 62
     },
@@ -968,10 +968,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 28.32351400378381,
-        "passed": 1,
+        "passed": 0.98,
         "usage": {
-          "wallSeconds": 252.75992945800002,
-          "cpuSeconds": 708.191544,
+          "wallSeconds": 120.41366633300001,
+          "cpuSeconds": 436.209861,
           "characters": 6906,
           "messages": 50
         }

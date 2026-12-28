@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3995,
+  "peakMemoryMB": 4276,
   "run": {
     "language": "ru",
     "load": {
-      "wallSeconds": 2.504525834,
-      "cpuSeconds": 4.372404,
+      "wallSeconds": 2.348581583,
+      "cpuSeconds": 4.229456,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 131.893393583,
-      "cpuSeconds": 465.976008,
+      "wallSeconds": 128.258173917,
+      "cpuSeconds": 452.390636,
       "characters": 2926,
       "messages": 62
     },
@@ -279,9 +279,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "Заказ А-48213 отправлен 3/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but ru reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -995,8 +997,8 @@
         "chrF": 54.21159844367526,
         "passed": 1,
         "usage": {
-          "wallSeconds": 182.09776749999997,
-          "cpuSeconds": 639.838675,
+          "wallSeconds": 184.616152917,
+          "cpuSeconds": 647.140731,
           "characters": 6906,
           "messages": 50
         }

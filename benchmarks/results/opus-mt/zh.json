@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 114,
-  "peakMemoryMB": 911,
+  "peakMemoryMB": 933,
   "run": {
     "language": "zh",
     "load": {
-      "wallSeconds": 1.041862167,
-      "cpuSeconds": 1.177336,
+      "wallSeconds": 0.997072917,
+      "cpuSeconds": 1.05618,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 9.425837334,
-      "cpuSeconds": 43.048686,
+      "wallSeconds": 9.222542334000002,
+      "cpuSeconds": 44.101703,
       "characters": 2926,
       "messages": 62
     },
@@ -202,9 +202,11 @@
         "suite": "business",
         "id": "iban",
         "source": "Please transfer the amount to IBAN DE89 3704 0044 0532 0130 00 and use the invoice number as the reference.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "请将这笔金额转入IBAN DE89 3704 3704 0044 0532 0130 00,并使用发票号作为参考。",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 89370400440532013000"
+        ],
         "checks": [
           {
             "check": "keep DE89 3704 0044 0532 0130 00",
@@ -256,12 +258,14 @@
         "suite": "business",
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "付款条件:30天净额。逾期未交余额适用每月1.15美元的逾期收费。",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 1.5"
+        ],
         "checks": [
           {
-            "check": "digits (lost 15)",
+            "check": "digits (lost 1.5)",
             "pass": false
           }
         ]
@@ -320,9 +324,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "有关你的账单的问题? 电子邮件账单@acme.example或打电话+49 30 1234567。",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -384,7 +390,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 15)",
+            "check": "digits (lost 3, 15)",
             "pass": false
           },
           {
@@ -977,10 +983,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 27.56391668727324,
-        "passed": 1,
+        "passed": 0.96,
         "usage": {
-          "wallSeconds": 15.165927958000003,
-          "cpuSeconds": 64.672879,
+          "wallSeconds": 14.908918250000001,
+          "cpuSeconds": 66.179057,
           "characters": 6906,
           "messages": 50
         }

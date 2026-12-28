@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3936,
+  "peakMemoryMB": 3712,
   "run": {
     "language": "ko",
     "load": {
-      "wallSeconds": 2.355215792,
-      "cpuSeconds": 4.054257,
+      "wallSeconds": 2.042212208,
+      "cpuSeconds": 3.623085,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 86.844532,
-      "cpuSeconds": 306.843715,
+      "wallSeconds": 103.8223215,
+      "cpuSeconds": 347.957959,
       "characters": 2926,
       "messages": 62
     },
@@ -190,11 +190,11 @@
         "checks": [
           {
             "check": "keep Acme GmbH",
-            "pass": true
+            "pass": false
           },
           {
             "check": "keep HRB 123456 B",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -208,7 +208,7 @@
         "checks": [
           {
             "check": "keep DE89 3704 0044 0532 0130 00",
-            "pass": true
+            "pass": false
           },
           {
             "check": "digits",
@@ -270,9 +270,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "A-48213 주문은 03/04/2026에 배송되었습니다.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but ko reads year/month/day"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -320,9 +322,11 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "청구서에 대한 질문이 있나요? 빌링@acme.example에 이메일을 보내거나 +49 30 1234567에 전화하십시오.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -801,7 +805,7 @@
         "checks": [
           {
             "check": "keep docs.acme.dev",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -878,7 +882,7 @@
           },
           {
             "check": "keep 2.4.1",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -896,7 +900,7 @@
           },
           {
             "check": "keep finance@acme.example",
-            "pass": true
+            "pass": false
           }
         ]
       },
@@ -910,7 +914,7 @@
         "checks": [
           {
             "check": "keep 482913",
-            "pass": true
+            "pass": false
           },
           {
             "check": "digits",
@@ -970,10 +974,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 31.265224316333875,
-        "passed": 1,
+        "passed": 0.98,
         "usage": {
-          "wallSeconds": 145.581143416,
-          "cpuSeconds": 505.932737,
+          "wallSeconds": 149.72920258300002,
+          "cpuSeconds": 521.763401,
           "characters": 6906,
           "messages": 50
         }

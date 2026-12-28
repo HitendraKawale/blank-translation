@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 111,
-  "peakMemoryMB": 811,
+  "peakMemoryMB": 817,
   "run": {
     "language": "hi",
     "load": {
-      "wallSeconds": 0.708251625,
-      "cpuSeconds": 0.879736,
+      "wallSeconds": 0.673042917,
+      "cpuSeconds": 0.86489,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 11.245605416999998,
-      "cpuSeconds": 51.009975,
+      "wallSeconds": 11.014168292,
+      "cpuSeconds": 52.804883,
       "characters": 2926,
       "messages": 62
     },
@@ -175,9 +175,11 @@
         "suite": "legal",
         "id": "company-register",
         "source": "Acme GmbH is registered with the Local Court of Berlin-Charlottenburg under HRB 123456 B.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "आम तौर पर, बर्लिन-CAConviviviengनबर्ग के स्थानीय आँगन के साथ रजिस्टर किया जाता है HRB356 बी.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 123456"
+        ],
         "checks": [
           {
             "check": "keep Acme GmbH",
@@ -193,9 +195,11 @@
         "suite": "business",
         "id": "iban",
         "source": "Please transfer the amount to IBAN DE89 3704 0044 0532 0130 00 and use the invoice number as the reference.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "कृपया मुझे 8744450 00 00 00 00 00 00 पर की मात्रा को हस्तांतरित करें और संदर्भ के रूप में scrat संख्या का उपयोग करें.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 89370400440532013000"
+        ],
         "checks": [
           {
             "check": "keep DE89 3704 0044 0532 0130 00",
@@ -211,9 +215,11 @@
         "suite": "business",
         "id": "vat-id",
         "source": "Our VAT identification number is DE123456789.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "हमारी वीएएएए पहचान संख्या D12356789 है.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 123456789"
+        ],
         "checks": [
           {
             "check": "keep DE123456789",
@@ -247,12 +253,14 @@
         "suite": "business",
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "भुगतान शर्तों: जाल 30 दिन. प्रति माह 1.1% का अंतिम भुगतान बड़ा संतुलन पर लागू होता है.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 1.5"
+        ],
         "checks": [
           {
-            "check": "digits (lost 15)",
+            "check": "digits (lost 1.5)",
             "pass": false
           }
         ]
@@ -315,9 +323,12 @@
         "suite": "business",
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "अपनी चोंच के बारे में सवाल? ईमेल बिलिंग@come. उदाहरण या कॉल +490567.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: billing@acme.example",
+          "reject value-lost: 49301234567"
+        ],
         "checks": [
           {
             "check": "keep billing@acme.example",
@@ -860,7 +871,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 241)",
+            "check": "digits (lost 2.4)",
             "pass": false
           },
           {
@@ -873,9 +884,11 @@
         "suite": "embedded",
         "id": "file-and-email",
         "source": "Send the file report_2026.pdf to finance@acme.example.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "फ़ाइल रिपोर्ट भेजें (_2026. gconfd के लिए  खर्च करने के लिए; उदाहरण.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: finance@acme.example"
+        ],
         "checks": [
           {
             "check": "keep report_2026.pdf",
@@ -891,9 +904,11 @@
         "suite": "embedded",
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
-        "status": "accepted",
+        "status": "rejected",
         "target": "आपका कोड 4813 है. यह 10 मिनट में समय समाप्त हो गया है.",
-        "issues": [],
+        "issues": [
+          "reject value-lost: 482913"
+        ],
         "checks": [
           {
             "check": "keep 482913",
@@ -957,10 +972,10 @@
         "name": "flores",
         "sentences": 50,
         "chrF": 34.47128318997803,
-        "passed": 0.98,
+        "passed": 0.94,
         "usage": {
-          "wallSeconds": 18.631277167,
-          "cpuSeconds": 75.236173,
+          "wallSeconds": 16.350767166999997,
+          "cpuSeconds": 72.518989,
           "characters": 6906,
           "messages": 50
         }

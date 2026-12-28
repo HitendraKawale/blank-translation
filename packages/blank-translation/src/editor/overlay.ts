@@ -33,6 +33,7 @@ const ISSUES: Record<string, string> = {
   repetition: 'words repeat',
   'too-long': 'much longer than the source',
   'value-lost': 'a link, address or number changed',
+  'date-order': "a date in the source's order",
   'no-context': 'translated without context',
   'choice-lost': 'a plural or select is missing',
   'case-missing': 'a case is missing',

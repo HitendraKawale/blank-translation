@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 2934,
+  "peakMemoryMB": 3796,
   "run": {
     "language": "pl",
     "load": {
-      "wallSeconds": 3.987027292,
-      "cpuSeconds": 5.788135,
+      "wallSeconds": 3.42769825,
+      "cpuSeconds": 4.138617,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 359.52357650000005,
-      "cpuSeconds": 537.601968,
+      "wallSeconds": 102.722932834,
+      "cpuSeconds": 370.980907,
       "characters": 2903,
       "messages": 61
     },
@@ -284,9 +284,11 @@
         "suite": "business",
         "id": "us-date",
         "source": "Order A-48213 shipped on 03/04/2026.",
-        "status": "accepted",
+        "status": "review",
         "target": "Zamówienie A-48213 wysłane w dniu 03/04/2026.",
-        "issues": [],
+        "issues": [
+          "review date-order: 03/04/2026 is month/day/year, but pl reads day/month/year"
+        ],
         "checks": [
           {
             "check": "keep A-48213",
@@ -989,8 +991,8 @@
         "chrF": 50.06706381239215,
         "passed": 1,
         "usage": {
-          "wallSeconds": 341.580735041,
-          "cpuSeconds": 927.843447,
+          "wallSeconds": 190.414891084,
+          "cpuSeconds": 662.793005,
           "characters": 6906,
           "messages": 50
         }
@@ -1001,8 +1003,8 @@
         "chrF": 65.54958336921368,
         "passed": 1,
         "usage": {
-          "wallSeconds": 290.763939791,
-          "cpuSeconds": 892.90159,
+          "wallSeconds": 201.09847704200004,
+          "cpuSeconds": 691.964374,
           "characters": 7315,
           "messages": 50
         }
