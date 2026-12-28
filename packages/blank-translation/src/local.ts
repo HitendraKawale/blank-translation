@@ -152,7 +152,16 @@ export function localModel(options: LocalModelOptions = {}): Model {
       name = NLLB_MODEL;
       settings = { src_lang: source, tgt_lang: target };
     } else {
-      name = `Xenova/opus-mt-${opusCode(from)}-${opusCode(to)}`;
+      const [source, target] = [from, to].map((locale) => new Intl.Locale(locale).language);
+      // Opus-MT's Japanese models ("jap") learned from Bible translations. On app and legal text
+      // the benchmark scored chrF 5.9, against 28.7 for NLLB.
+      if (source === 'ja' || target === 'ja') {
+        throw new Error(
+          'Opus-MT has no usable Japanese model: its "jap" models were trained on the Bible. ' +
+            'For Japanese, use localModel() or a hosted model.',
+        );
+      }
+      name = `Xenova/opus-mt-${source}-${target}`;
     }
     // One model at a time: a second one in parallel would only share the same CPU.
     const run = queue.then(async () => {
@@ -296,10 +305,4 @@ export function nllbCode(
   const code = NLLB[`${tag.language}-${full.script}`] ?? NLLB[tag.language];
   if (!code || (script && !code.endsWith(`_${script}`))) return undefined;
   return code;
-}
-
-/** Opus-MT model names use ISO 639-1 codes, except "jap" for Japanese. */
-function opusCode(locale: string): string {
-  const language = new Intl.Locale(locale).language;
-  return language === 'ja' ? 'jap' : language;
 }

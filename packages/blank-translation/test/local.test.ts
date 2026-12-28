@@ -288,4 +288,11 @@ describe('localModel', () => {
     ).rejects.toThrow('NLLB has no code for "sr-Latn"');
     expect(notices[0]).toContain('CC-BY-NC 4.0');
   });
+
+  test('refuses Opus-MT for Japanese, before any download', async () => {
+    const model = localModel({ engine: 'opus-mt', cacheDir: '/nonexistent' });
+    await expect(
+      model({ from: 'en', to: 'ja-JP', messages: [{ id: 'a', source: 'Turn off' }] }),
+    ).rejects.toThrow('Opus-MT has no usable Japanese model');
+  });
 });

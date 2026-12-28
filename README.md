@@ -260,7 +260,7 @@ withBlankTranslation(config, { translate: false }); // next.config.ts
 
 In CI, cache the model folder between builds, or each build downloads the model again. It is `~/.cache/blank-translation/models` on Linux, `~/Library/Caches/blank-translation/models` on macOS, and in `%LOCALAPPDATA%` on Windows. Set `cacheDir` in `localModel()` to choose another one.
 
-The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model.
+The default model is NLLB-200, which covers 200 languages. **Its licence, CC-BY-NC 4.0, does not allow commercial use**, and the command says so each time it runs. For a commercial app, use `localModel({ engine: 'opus-mt' })`. Opus-MT is licensed CC-BY 4.0 and is about 100 MB per language pair, but it covers fewer languages, so check that yours have a model. It has no Korean or Polish model from English, and its Japanese models were trained on the Bible, so the library refuses Opus-MT for Japanese.
 
 ## Edit translations in your app
 
