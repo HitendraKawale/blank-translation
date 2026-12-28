@@ -1,0 +1,941 @@
+{
+  "engine": "opus-mt",
+  "model": "Xenova/opus-mt-en-hi",
+  "language": "hi",
+  "date": "2026-12-27",
+  "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
+  "sample": 50,
+  "modelMB": 111,
+  "peakMemoryMB": 758,
+  "run": {
+    "language": "hi",
+    "load": {
+      "wallSeconds": 15.434893333,
+      "cpuSeconds": 4.211882,
+      "characters": 13,
+      "messages": 1
+    },
+    "suites": {
+      "wallSeconds": 9.903177917,
+      "cpuSeconds": 43.983881,
+      "characters": 2926,
+      "messages": 62
+    },
+    "cases": [
+      {
+        "suite": "legal",
+        "id": "accept-terms",
+        "source": "By creating an account, you agree to our Terms of Service and acknowledge our Privacy Policy.",
+        "status": "accepted",
+        "target": "एक खाते में आकर आप सेवा के हमारे पद पर सहमत हैं और हमारी गोपनीयता नीति स्वीकार करते हैं ।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term terms",
+            "pass": false
+          },
+          {
+            "check": "term privacy",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "withdraw-consent",
+        "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
+        "status": "accepted",
+        "target": "आप शायद किसी भी समय अपनी सहमति हटा दें ।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term consent",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "legal-basis",
+        "source": "We process your personal data under Article 6(1)(b) GDPR to perform our contract with you.",
+        "status": "accepted",
+        "target": "हम आलेख 6( 1) के तहत अपने व्यक्तिगत डेटा प्रक्रिया (b) CDRP आप के साथ हमारे अनुबंध करने के लिए।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "termination",
+        "source": "Either party may terminate this Agreement with 30 days' written notice.",
+        "status": "accepted",
+        "target": "या तो पार्टी 30 दिन के लिखित सूचना के साथ इस मसौदा को बन्द कर सकती है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          },
+          {
+            "check": "term terminate",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "liability-cap",
+        "source": "To the maximum extent permitted by law, our total liability shall not exceed the amount you paid in the twelve months preceding the claim.",
+        "status": "accepted",
+        "target": "कानून के आधार पर दी गयी अधिकतम सीमा तक, हमारा पूरा दोष उस रकम से बढ़कर नहीं जो आपने पिछले बारह महीनों में दिया था ।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term liability",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "governing-law",
+        "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
+        "status": "accepted",
+        "target": "बर्लिन के न्यायालयों में ख़ास अधिकार है ।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term Berlin",
+            "pass": true
+          },
+          {
+            "check": "term Germany",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "severability",
+        "source": "If any provision of these Terms is held to be invalid, the remaining provisions remain in full force and effect.",
+        "status": "accepted",
+        "target": "यदि इनमें से कोई भी व्यवस्था अवैध हो जाती है, तो शेष प्रबन्ध पूर्ण बल और प्रभाव में बने रहते हैं ।",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "legal",
+        "id": "complaint",
+        "source": "You have the right to lodge a complaint with a supervisory authority.",
+        "status": "accepted",
+        "target": "आप एक अधिकारी के अधिकार से शिकायत करने का अधिकार आपके पास है ।",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "legal",
+        "id": "payment-obligation",
+        "source": "The Customer shall pay all invoices within 14 days of receipt.",
+        "status": "accepted",
+        "target": "मनपसंद ग्राहक 14 दिन की रसीद के भीतर सब को रोटी दे।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          },
+          {
+            "check": "term invoice",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "legal",
+        "id": "right-of-withdrawal",
+        "source": "You have the right to withdraw from this contract within fourteen days without giving any reason.",
+        "status": "accepted",
+        "target": "आप 14 दिनों के भीतर इस अनुबंध से दूर रहने का अधिकार है बिना किसी कारण दिए.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "legal",
+        "id": "consent-checkbox",
+        "source": "I have read the <x0>Privacy Policy</x0> and consent to the processing of my data.",
+        "status": "left-out",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "legal",
+        "id": "company-register",
+        "source": "Acme GmbH is registered with the Local Court of Berlin-Charlottenburg under HRB 123456 B.",
+        "status": "accepted",
+        "target": "आम तौर पर, बर्लिन-CAConviviviengनबर्ग के स्थानीय आँगन के साथ रजिस्टर किया जाता है HRB356 बी.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Acme GmbH",
+            "pass": false
+          },
+          {
+            "check": "keep HRB 123456 B",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "iban",
+        "source": "Please transfer the amount to IBAN DE89 3704 0044 0532 0130 00 and use the invoice number as the reference.",
+        "status": "accepted",
+        "target": "कृपया मुझे 8744450 00 00 00 00 00 00 पर की मात्रा को हस्तांतरित करें और संदर्भ के रूप में scrat संख्या का उपयोग करें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep DE89 3704 0044 0532 0130 00",
+            "pass": false
+          },
+          {
+            "check": "digits (lost 89370400440532013000)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "vat-id",
+        "source": "Our VAT identification number is DE123456789.",
+        "status": "accepted",
+        "target": "हमारी वीएएएए पहचान संख्या D12356789 है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep DE123456789",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "address",
+        "source": "Send returns to Acme Logistics GmbH, Friedrichstraße 123, 10117 Berlin, Germany.",
+        "status": "accepted",
+        "target": "ADYYLLL TAN लॉग्स जीम्बी, फिकम्पिक 123, 10117 बर्लिन, जर्मनी में वापस भेजें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Acme Logistics GmbH",
+            "pass": false
+          },
+          {
+            "check": "keep Friedrichstraße 123",
+            "pass": false
+          },
+          {
+            "check": "keep 10117",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "payment-terms",
+        "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
+        "status": "accepted",
+        "target": "भुगतान शर्तों: $ 30 दिन. प्रति माह का अंतिम भुगतान भारी तराजू पर लागू होता है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits (lost 15)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "us-date",
+        "source": "Order A-48213 shipped on 03/04/2026.",
+        "status": "accepted",
+        "target": "आदेश ए-48213 2लैंड २,२०/२०26 पर.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep A-48213",
+            "pass": false
+          },
+          {
+            "check": "avoid US date order",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "free-shipping",
+        "source": "Free shipping on orders over $50.",
+        "status": "accepted",
+        "target": "$५० से अधिक आदेशों पर मुक्त निगरानी.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          },
+          {
+            "check": "term dollars",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "vat-included",
+        "source": "All prices include 19% VAT.",
+        "status": "accepted",
+        "target": "सभी कीमतों में 19% वीएटी शामिल है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          },
+          {
+            "check": "term VAT",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "contact",
+        "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
+        "status": "accepted",
+        "target": "अपने बिल के बारे में प्रश्‍न?",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep billing@acme.example",
+            "pass": false
+          },
+          {
+            "check": "digits (lost 49301234567)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "refund-window",
+        "source": "Refunds are processed within 5 to 7 business days.",
+        "status": "accepted",
+        "target": "5 से 7 व्यवसाय दिन के भीतर फिर से कार्य किया जाता है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "renewal-price",
+        "source": "Your plan renews at {price} per month on {date}.",
+        "status": "rejected",
+        "target": "{date} पर आपके योजना 397 में नया बनाने की योजना।",
+        "issues": ["reject variable-lost: price"],
+        "checks": [
+          {
+            "check": "term month",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "business",
+        "id": "invoice-due",
+        "source": "Invoice {number} is due on {date}.",
+        "status": "rejected",
+        "target": "सन्‌ 1818 में, 997 की बात है ।",
+        "issues": ["reject variable-lost: number", "reject variable-lost: date"],
+        "checks": []
+      },
+      {
+        "suite": "business",
+        "id": "quantity-discount",
+        "source": "Buy 3 or more and save 15%.",
+        "status": "accepted",
+        "target": "3 या ज्यादा खरीदो और 15% सहेजें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "plurals",
+        "id": "files-deleted",
+        "source": "{count, plural, one {# file was deleted} other {# files were deleted}}",
+        "status": "accepted",
+        "target": "{count, plural, one {# फ़ाइल विलोपित किया गया} other {# फ़ाइलें मिटा दी गयीं}}",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term file",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "plurals",
+        "id": "trial-days",
+        "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
+        "status": "accepted",
+        "target": "{count, plural, one {# दिन आपकी परीक्षा में छोड़ दिया गया} other {# दिन में आपके परीक्षण में छोड़ दिया}}",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term day",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "plurals",
+        "id": "zero-case",
+        "source": "{count, plural, =0 {No unread messages} one {# unread message} other {# unread messages}}",
+        "status": "accepted",
+        "target": "{count, plural, =0 {कोई बिनपढ़े संदेश नहीं} one {# अपठित संदेश} other {# अपठित संदेश}}",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "plurals",
+        "id": "photos-added",
+        "source": "{name} added {count, plural, one {# photo} other {# photos}} to {album}.",
+        "status": "rejected",
+        "target": "{count, plural, one {397 में # फोटो {album} में जोड़ा गया.} other {397 जोड़े # फोटो {album}.}}",
+        "issues": [
+          "reject variable-lost: name when count=one",
+          "reject variable-lost: name when count=other"
+        ],
+        "checks": [
+          {
+            "check": "term photo",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "plurals",
+        "id": "gender-reply",
+        "source": "{gender, select, female {She replied to your comment} male {He replied to your comment} other {They replied to your comment}}",
+        "status": "accepted",
+        "target": "{gender, select, female {उसने जवाब दिया} male {उसने जवाब दिया} other {उन्होंने कहा कि आप की टिप्पणी}}",
+        "issues": [],
+        "checks": [
+          {
+            "check": "term comment",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "plurals",
+        "id": "seats-left",
+        "source": "You have {count, plural, one {# seat} other {# seats}} left on the {plan} plan.",
+        "status": "rejected",
+        "target": "{count, plural, one {आप 37 योजना पर # सीट छोड़ दिया है.} other {आप 37 योजना पर # सीट छोड़ दिया है.}}",
+        "issues": [
+          "reject variable-lost: plan when count=one",
+          "reject variable-lost: plan when count=other"
+        ],
+        "checks": []
+      },
+      {
+        "suite": "plurals",
+        "id": "ordinal",
+        "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
+        "status": "accepted",
+        "target": "{place, selectordinal, one {आप #st जगह में पूर्ण.} two {आप #रा जगह में पूर्ण.} few {आप #था जगह में पूर्ण.} many {आप # वीं जगह पर पूर्ण.} other {आप # वीं जगह पर पूर्ण.}}",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "plurals",
+        "id": "nested",
+        "source": "{hosts, plural, one {# host} other {# hosts}} invited {guests, plural, one {# guest} other {# guests}}.",
+        "status": "accepted",
+        "target": "{hosts, plural, one {{guests, plural, one {{hosts, plural, other {#}} मेज़बान ने # मेहमान बुलाए.} other {{hosts, plural, other {#}} मेज़बान ने # मेहमान बुलाए.}}} other {{guests, plural, one {{hosts, plural, other {#}} मेज़बानों ने # मेहमान का स्वागत किया.} other {{hosts, plural, other {#}} मेज़बानों ने # मेहमान आने का न्यौता दिया.}}}}",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "greeting",
+        "source": "Hi <x0>{name}</x0>, welcome back!",
+        "status": "rejected",
+        "target": "397, वापस स्वागत है!",
+        "issues": ["reject variable-lost: name", "reject tag-lost: x0"],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "stock",
+        "source": "Only <x0>{count}</x0> left in stock.",
+        "status": "rejected",
+        "target": "सिर्फ 397 शेयर में छोड़ दिया है.",
+        "issues": ["reject variable-lost: count", "reject tag-lost: x0"],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "two-links",
+        "source": "By continuing you accept the <x0>terms</x0> and the <x1>privacy policy</x1>.",
+        "status": "left-out",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "button-name",
+        "source": "Click <x0>Save</x0> to keep your changes.",
+        "status": "left-out",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "note",
+        "source": "<x0>Note:</x0> this action cannot be undone.",
+        "status": "left-out",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "markup",
+        "id": "read-more",
+        "source": "Read the <x0>full story</x0> on our blog.",
+        "status": "left-out",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "labels",
+        "id": "open-button",
+        "source": "Open",
+        "status": "review",
+        "target": "खोलें",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term open (verb)",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "open-status",
+        "source": "Open",
+        "status": "review",
+        "target": "खोलें",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": []
+      },
+      {
+        "suite": "labels",
+        "id": "book-action",
+        "source": "Book",
+        "status": "review",
+        "target": "पुस्तक",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term book (reserve)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "book-product",
+        "source": "Book",
+        "status": "review",
+        "target": "पुस्तक",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term book (noun)",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "order-sort",
+        "source": "Order",
+        "status": "review",
+        "target": "अनुक्रम",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": []
+      },
+      {
+        "suite": "labels",
+        "id": "order-purchase",
+        "source": "Order",
+        "status": "review",
+        "target": "अनुक्रम",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term order (purchase)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "draft",
+        "source": "Draft",
+        "status": "review",
+        "target": "मसौदा",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term draft (unsent)",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "close",
+        "source": "Close",
+        "status": "review",
+        "target": "बंद करें",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": [
+          {
+            "check": "term close (verb)",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "labels",
+        "id": "charge",
+        "source": "Charge",
+        "status": "review",
+        "target": "चार्ज",
+        "issues": ["review no-context: a short label translated without its context"],
+        "checks": []
+      },
+      {
+        "suite": "terms",
+        "id": "wallets",
+        "source": "Pay with Apple Pay or Google Pay.",
+        "status": "accepted",
+        "target": "सेप्पल पैसे या गूगल भुगतान से भरें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Apple Pay",
+            "pass": false
+          },
+          {
+            "check": "keep Google Pay",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "linear",
+        "source": "Notion, Slack and Linear integrations are available on the Business plan.",
+        "status": "accepted",
+        "target": "नैटली, ब्लू और लीनियर संयोजन व्यापार योजना पर उपलब्ध हैं.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Notion",
+            "pass": false
+          },
+          {
+            "check": "keep Slack",
+            "pass": false
+          },
+          {
+            "check": "keep Linear",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "stripe",
+        "source": "Stripe processes all payments securely.",
+        "status": "accepted",
+        "target": "सभी तरह से भुगतान की प्रक्रिया.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Stripe",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "github",
+        "source": "Connect your GitHub account to import repositories.",
+        "status": "accepted",
+        "target": "Git खाता को भण्डार से कनेक्ट करें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep GitHub",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "command",
+        "source": "Run npm install to update the CLI.",
+        "status": "accepted",
+        "target": "क्लिक I अद्यतन करने के लिए nm संस्थापित करें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep npm install",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "shortcut",
+        "source": "Press Ctrl+K to open the command menu.",
+        "status": "accepted",
+        "target": "कमांड मेन्यू खोलने के लिए कंट्रोल+K दबाएँ.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Ctrl+K",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "plan-name",
+        "source": "Upgrade to Pro to get unlimited projects.",
+        "status": "accepted",
+        "target": "असीमित परियोजना प्राप्त करने के लिए अद्यतन.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep Pro",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "terms",
+        "id": "domain",
+        "source": "Visit docs.acme.dev for setup instructions.",
+        "status": "accepted",
+        "target": "निर्देश सेट के लिए +2 देखें.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep docs.acme.dev",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "tone",
+        "id": "delete-account",
+        "source": "Are you sure you want to delete your account? This cannot be undone.",
+        "status": "accepted",
+        "target": "क्या आप निश्चित हैं कि आप अपने खाते को विलोपित करना चाहते हैं? यह वापस नहीं किया जा सकता.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "tone",
+        "id": "welcome-back",
+        "source": "Welcome back! Pick up where you left off.",
+        "status": "accepted",
+        "target": "वापस स्वागत है! आप कहाँ छोड़ दिया है वहाँ उठाओ.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "tone",
+        "id": "password-rule",
+        "source": "Your password must contain at least 12 characters.",
+        "status": "accepted",
+        "target": "आपका कूटशब्द में कम से कम 12 अक्षर होना चाहिए.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "tone",
+        "id": "card-declined",
+        "source": "We couldn't charge your card. Please update your payment method.",
+        "status": "accepted",
+        "target": "हम अपने कार्ड पर आरोप नहीं लगा सकते. कृपया अपने भुगतान विधि अद्यतन करें.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "tone",
+        "id": "oops",
+        "source": "Oops! Something went wrong. Try again in a few minutes.",
+        "status": "accepted",
+        "target": "उफ़! कुछ गलत हो गया. कुछ मिनट में फिर कोशिश करें.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "tone",
+        "id": "order-thanks",
+        "source": "Thanks for your order! We'll email you when it ships.",
+        "status": "accepted",
+        "target": "तुम्हारे आदेश के लिए धन्यवाद! हम जब यह जहाजों को ईमेल करेंगे.",
+        "issues": [],
+        "checks": []
+      },
+      {
+        "suite": "embedded",
+        "id": "version",
+        "source": "Version 2.4.1 is now available for iOS and Android.",
+        "status": "accepted",
+        "target": "संस्करण 2. 4. 1 अब आईएस तथा एंडोडी के लिए उपलब्ध है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits (lost 241)",
+            "pass": false
+          },
+          {
+            "check": "keep 2.4.1",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "embedded",
+        "id": "file-and-email",
+        "source": "Send the file report_2026.pdf to finance@acme.example.",
+        "status": "accepted",
+        "target": "फ़ाइल रिपोर्ट भेजें (_2026. gconfd के लिए  खर्च करने के लिए; उदाहरण.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep report_2026.pdf",
+            "pass": false
+          },
+          {
+            "check": "keep finance@acme.example",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "embedded",
+        "id": "one-time-code",
+        "source": "Your code is 482913. It expires in 10 minutes.",
+        "status": "accepted",
+        "target": "आपका कोड 4813 है. यह 10 मिनट में खत्म हो गया है.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep 482913",
+            "pass": false
+          },
+          {
+            "check": "digits (lost 482913)",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "embedded",
+        "id": "api-key",
+        "source": "Use the API key that starts with sk_live_.",
+        "status": "accepted",
+        "target": "एपीआई कुंजी का प्रयोग करें जो कि  पहिले से मौजूद है _sk_",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep sk_live_",
+            "pass": false
+          }
+        ]
+      },
+      {
+        "suite": "embedded",
+        "id": "temperature",
+        "source": "It is 21°C in Dubai today.",
+        "status": "accepted",
+        "target": "आज यह 21 दुबई में है ।",
+        "issues": [],
+        "checks": [
+          {
+            "check": "digits",
+            "pass": true
+          },
+          {
+            "check": "term Dubai",
+            "pass": true
+          }
+        ]
+      },
+      {
+        "suite": "embedded",
+        "id": "mixed-quote",
+        "source": "Search results for \"wireless headphones\" in Electronics.",
+        "status": "accepted",
+        "target": "इलेक्ट्रॉनिक सहायताओं में \"स्टिफ़ोटल फोन\" के लिए खोज परिणाम.",
+        "issues": [],
+        "checks": [
+          {
+            "check": "keep wireless headphones",
+            "pass": false
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "name": "flores",
+        "sentences": 50,
+        "chrF": 34.39920650146904,
+        "passed": 0.98,
+        "usage": {
+          "wallSeconds": 14.390753832999998,
+          "cpuSeconds": 61.366443,
+          "characters": 6906,
+          "messages": 50
+        }
+      }
+    ]
+  }
+}
