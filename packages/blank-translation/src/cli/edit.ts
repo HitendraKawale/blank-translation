@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
 import { formsInOrder } from '../check/plural.ts';
+import { termsOf } from '../config.ts';
 import { isLoopback, TOKEN_ENV } from '../dev.ts';
 import { type ChoiceKind, type MessageNode, parseMessage, printMessage } from '../message.ts';
 import type { FoundMessage } from '../transform/transform.ts';
@@ -245,6 +246,7 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
       locale,
       sourceLocale: config.sourceLocale,
       context: modelContext(text),
+      ...termsOf(config, locale),
     });
 
   const save = async (locale: string, id: string, edit: Edit, approve: boolean) => {
@@ -255,7 +257,11 @@ export const startEditor = Effect.fn('startEditor')(function* (input: EditorOpti
     const target = targetOf(fieldsFor(text.source, current, locale, config.sourceLocale), edit);
     const result = check(text, target, locale);
     if (result.verdict === 'reject') return { status: 422, body: { target, ...result } };
-    // Approving is the person's decision, so a text with notes to review can be approved.
+    // Approving is the person's decision, so a text with notes to review can be approved. A missing
+    // glossary word is not a note but a rule, which check enforces on every approved text.
+    const missing = result.issues.filter((issue) => issue.code === 'term-missing');
+    if (approve && missing.length)
+      return { status: 422, body: { target, verdict: 'reject', issues: missing } };
     const entry = { source: text.source, target, state: approve ? 'accepted' : 'review' } as const;
     const directory = join(root, config.directory);
     await run(

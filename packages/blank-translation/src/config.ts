@@ -1,3 +1,4 @@
+import type { Terms } from './check/terms.ts';
 import { BlankTranslationError } from './errors.ts';
 import {
   type Model,
@@ -20,6 +21,16 @@ export type Config<Locale extends string> = {
   readonly model: Model | readonly Model[];
   /** Style rules for the model: tone, formality, words to keep in English. */
   readonly instructions?: string;
+  /**
+   * Words that must be translated one way, by source word and locale:
+   * `{ withdraw: { de: 'widerruf', fr: ['rétract', 'renonc'] } }`. A hosted model gets the words in
+   * its prompt. A translation of a text with the source word must contain one of the given words,
+   * without case, so the stem "widerruf" covers "Widerruf" and "widerrufen". One without it goes to
+   * the next model, or waits for review.
+   */
+  readonly terms?: Readonly<
+    Record<string, Readonly<Partial<Record<NoInfer<Locale>, string | readonly string[]>>>>
+  >;
   /** Folder for the translation files. Default: `locales`. */
   readonly directory?: string;
   /** More folders with source code, such as a shared package: `['../../packages/ui/src']`. */
@@ -36,6 +47,7 @@ export type BlankTranslation<Locale extends string> = {
   readonly model: Model | readonly Model[];
   readonly instructions?: string;
   readonly concurrency?: number;
+  readonly terms?: Config<Locale>['terms'];
   /** Translates messages from your source language and checks every answer. */
   translateMessages(input: {
     readonly to: Locale;
@@ -61,6 +73,17 @@ export function blankTranslation<const Locale extends string>(
     fail('model must be a function, such as aiSdk("provider/model"), or a list of them');
   if (concurrency !== undefined && !(Number.isInteger(concurrency) && concurrency > 0))
     fail('concurrency must be a whole number above 0');
+  const terms = config.terms ?? {};
+  for (const [term, byLocale] of Object.entries(terms)) {
+    if (!term.trim()) fail('terms has an empty source word');
+    for (const [locale, allowed] of Object.entries(byLocale ?? {})) {
+      if (!locales.includes(locale as Locale))
+        fail(`terms "${term}" names "${locale}", which is not in locales`);
+      const words: readonly unknown[] = Array.isArray(allowed) ? allowed : [allowed];
+      if (!words.length || words.some((word) => typeof word !== 'string' || !word.trim()))
+        fail(`terms "${term}" for "${locale}" must be a word or a list of words`);
+    }
+  }
   for (const locale of locales) {
     let known = false;
     try {
@@ -77,6 +100,7 @@ export function blankTranslation<const Locale extends string>(
     model,
     ...(instructions ? { instructions } : {}),
     ...(concurrency ? { concurrency } : {}),
+    ...(config.terms ? { terms: config.terms } : {}),
     translateMessages: ({ to, messages, onBatch }) =>
       translateMessages({
         model,
@@ -84,7 +108,24 @@ export function blankTranslation<const Locale extends string>(
         to,
         messages,
         ...(instructions ? { instructions } : {}),
+        ...withTerms(termsFor(terms, to)),
         ...(onBatch ? { onBatch } : {}),
       }),
   };
+}
+
+const withTerms = (terms: Terms | undefined): { terms?: Terms } => (terms ? { terms } : {});
+
+/** The glossary words for one locale. */
+function termsFor(terms: Config<string>['terms'], locale: string): Terms | undefined {
+  const found = Object.entries(terms ?? {}).flatMap(([term, byLocale]) => {
+    const allowed = byLocale?.[locale];
+    return allowed === undefined ? [] : [[term, allowed] as const];
+  });
+  return found.length ? Object.fromEntries(found) : undefined;
+}
+
+/** `{ terms }` for a call, or nothing when the setup file has no terms for the locale. */
+export function termsOf(config: BlankTranslation<string>, locale: string): { terms?: Terms } {
+  return withTerms(termsFor(config.terms, locale));
 }

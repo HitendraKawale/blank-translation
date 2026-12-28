@@ -3,6 +3,7 @@ import { type ChoiceKind, type MessageNode, parseMessage } from '../message.ts';
 import { toAscii } from '../split.ts';
 import { checkMeaning } from './meaning.ts';
 import { pluralForms } from './plural.ts';
+import { checkTerms, type Terms } from './terms.ts';
 import { listVariants, type Variant } from './variants.ts';
 
 /** `accept`: save it. `review`: save it as unapproved and show it to a person. `reject`: never save it. */
@@ -16,6 +17,7 @@ export type IssueCode =
   | 'new-url'
   | 'value-lost'
   | 'date-order'
+  | 'term-missing'
   | 'unchanged'
   | 'untranslated'
   | 'wrong-script'
@@ -57,6 +59,8 @@ export type CheckInput = {
   readonly sourceLocale?: string;
   /** What the model was told about the text. A part of it in the answer means the model copied it in. */
   readonly context?: string;
+  /** The glossary for `locale`. A translation without a required word waits for review. */
+  readonly terms?: Terms;
 };
 
 export type CheckResult = { readonly verdict: Verdict; readonly issues: readonly Issue[] };
@@ -96,6 +100,7 @@ export function checkTranslation(input: CheckInput): CheckResult {
     if (!issues.has(key)) issues.set(key, { severity, code, detail });
   };
   checkText(from, to, report);
+  if (input.terms) checkTerms(from.text, to.text, input.terms, report);
   if (input.sourceLocale) checkDates(from.text, to.text, input.sourceLocale, locale, report);
   checkMeaning(
     {

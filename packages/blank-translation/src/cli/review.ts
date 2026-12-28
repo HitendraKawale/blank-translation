@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { checkTranslation, type Issue } from '../check/check.ts';
+import type { Terms } from '../check/terms.ts';
+import { termsOf } from '../config.ts';
 import type { LocaleEntry } from '../locales.ts';
 import {
   type CommandInput,
@@ -54,7 +56,13 @@ export const review = Effect.fn('review')(function* (input: ReviewInput) {
           .map(([id, entry]) => ({
             id,
             entry,
-            issues: issuesOf(entry, locale, config.sourceLocale, contextOf(id)),
+            issues: issuesOf(
+              entry,
+              locale,
+              config.sourceLocale,
+              contextOf(id),
+              termsOf(config, locale).terms,
+            ),
           })),
       );
     }
@@ -133,7 +141,10 @@ export function planReview(
         continue;
       }
       for (const { locale, id, entry, issues } of found) {
-        const broken = issues.filter((issue) => issue.severity === 'reject');
+        // A glossary word is a rule: a person adds it, or adds the form they used to the glossary.
+        const broken = issues.filter(
+          (issue) => issue.severity === 'reject' || issue.code === 'term-missing',
+        );
         if (flag === 'accept' && broken.length) {
           const why = `${locale} "${id}" cannot be approved: ${broken.map((i) => `${i.code}: ${i.detail}`).join('; ')}. Fix the target in ${locale}.json or reject it.`;
           // "all" approves what it can. A key that names this text is a mistake.
@@ -165,11 +176,18 @@ function issuesOf(
   locale: string,
   sourceLocale: string,
   context: string | undefined,
+  terms: Terms | undefined,
 ): Issue[] {
   try {
     return [
-      ...checkTranslation({ source, target, locale, sourceLocale, ...(context ? { context } : {}) })
-        .issues,
+      ...checkTranslation({
+        source,
+        target,
+        locale,
+        sourceLocale,
+        ...(context ? { context } : {}),
+        ...(terms ? { terms } : {}),
+      }).issues,
     ];
   } catch (error) {
     return [{ severity: 'reject', code: 'malformed', detail: (error as Error).message }];

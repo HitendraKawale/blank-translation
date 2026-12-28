@@ -1,10 +1,11 @@
 // A model of translateBatch and askModel in src/translate.ts, checked with tla-ts: `npx tla models/ladder.tla.ts`.
 // Two texts go to a list of two models, a local one and then a hosted one. On every call, each text can get
-// a good answer, an answer the checks reject, or no answer, and the whole call can throw. The checker tries
-// every combination and proves that each text ends exactly once.
+// a good answer, an answer the checks reject, an answer without a glossary word, or no answer, and the whole
+// call can throw. The checker tries every combination and proves that each text ends exactly once, and that
+// a text whose last answer only missed a glossary word is saved for review, never failed.
 
 type Text = 'a' | 'b';
-type Answer = 'good' | 'rejected' | 'none';
+type Answer = 'good' | 'rejected' | 'missing-term' | 'none';
 type Where = 'open' | 'left' | 'saved' | 'failed';
 
 const LAST_ROUND = 3;
@@ -18,11 +19,16 @@ const where: { a: Where; b: Where } = { a: 'open', b: 'open' };
 const ended = { a: 0, b: 0 };
 /** Set when a text that already ended is sent to a model again. */
 let resent = false;
+/** The text's last answer missed only a glossary word, so it is a translation to keep. */
+const held = { a: false, b: false };
+/** Set when a held text fails. */
+let heldFailed = false;
 
 const hasFallback = () => model === 0;
 
 const end = (text: Text, as: 'saved' | 'failed') => {
   if (where[text] === 'saved' || where[text] === 'failed') resent = true;
+  if (as === 'failed' && held[text]) heldFailed = true;
   where[text] = as;
   ended[text] += 1;
 };
@@ -44,6 +50,9 @@ const next = () => {
   model = 2;
 };
 
+/** Ends a text that no model translated: a held answer is saved for review, anything else fails. */
+const giveUp = (text: Text) => end(text, held[text] ? 'saved' : 'failed');
+
 /** One text's answer, as askModel handles it. */
 const handle = (text: Text, answer: Answer) => {
   if (where[text] !== 'open') return;
@@ -52,11 +61,19 @@ const handle = (text: Text, answer: Answer) => {
   else if (answer === 'none') {
     // A model that leaves a text out once will leave it out again. The next one may not.
     if (hasFallback()) where[text] = 'left';
-    else if (last) end(text, 'failed');
-  } else if (!last) {
-    // Rejected: the same model gets it again with the reasons.
-  } else if (hasFallback()) where[text] = 'left';
-  else end(text, 'failed');
+    else if (last) giveUp(text);
+  } else {
+    // A missing glossary word is worth another try or another model, but not worth losing the text.
+    if (answer === 'missing-term' && last && !hasFallback()) {
+      end(text, 'saved');
+      return;
+    }
+    held[text] = answer === 'missing-term';
+    if (!last) {
+      // The same model gets it again with the reasons.
+    } else if (hasFallback()) where[text] = 'left';
+    else giveUp(text);
+  }
 };
 
 /** The model answers the call. */
@@ -73,7 +90,7 @@ export const fail = () => {
   for (const text of ['a', 'b'] as const) {
     if (where[text] !== 'open') continue;
     if (hasFallback()) where[text] = 'left';
-    else end(text, 'failed');
+    else giveUp(text);
   }
   // The batch is over for this model, whatever round it was.
   round = LAST_ROUND;
@@ -88,6 +105,9 @@ export const noTextIsLost = () => model !== 2 || (ended.a === 1 && ended.b === 1
 
 /** A text that ended is never sent to a model again. */
 export const decidedStaysDecided = () => !resent;
+
+/** A text whose last answer only missed a glossary word is kept for review. */
+export const heldIsKept = () => !heldFailed;
 
 /** No model is asked more often than the last round allows. */
 export const roundsAreBounded = () => round >= 1 && round <= LAST_ROUND;

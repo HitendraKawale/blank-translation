@@ -398,3 +398,21 @@ describe('the setup file', () => {
     });
   });
 });
+
+test('check fails on an accepted translation without a word the glossary added later', async () => {
+  await page('<T>Save</T>');
+  await translateCommand(options());
+  const withTerms = {
+    ...options(),
+    config: blankTranslation({
+      sourceLocale: 'en',
+      locales: ['en', 'de'],
+      model: german,
+      terms: { save: { de: 'sichern' } },
+    }),
+  };
+  expect(await checkCommand(withTerms)).toBe(false);
+  expect(log.join('\n')).toContain('term-missing: "save" should be sichern');
+  await writeFile(file(), (await readFile(file(), 'utf8')).replace('Speichern', 'Sichern'));
+  expect(await checkCommand(withTerms)).toBe(true);
+});

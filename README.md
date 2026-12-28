@@ -191,6 +191,19 @@ A model can write a fluent sentence and still drop your link, rename a variable 
 
 The checks also catch an answer that is not a translation at all: the source copied back, the wrong alphabet, a note such as "Here is the translation:", the context copied into the text, or the same word in a loop. They also reject a translation that changes an email address or a number that no translation writes in words: four digits or more, such as an IBAN, an order number or a one-time code, or a number with a decimal part, such as a rate of 1.5%. The digits may change script or grouping: `10,000`, `10.000`, `1,00,000` and `١٠٬٠٠٠` are read the same way, and so are `1.5` and `1,5`, but `-1.5` and `1.5` are different numbers. Each plural or select case is checked against the source case a reader would see, so a code or a link cannot move to another case. A date such as `03/04/2026` that keeps the source's order, where the reader's language puts the day first, waits for review. They cannot tell you whether the meaning is right.
 
+### Words that must be translated one way
+
+Legal and product text often has a word with one correct translation. "Withdraw" from a contract is "widerrufen" in German, and a model that writes "kündigen" (cancel) still writes a fluent sentence. List those words in your setup file:
+
+```ts
+terms: {
+  withdraw: { de: 'widerruf', fr: ['rétract', 'renonc'] },
+  'supervisory authority': { de: 'Aufsichtsbehörde', es: 'autoridad de control' },
+},
+```
+
+A hosted model gets the words of each batch in its prompt. A translation of a text with the source word must contain one of the given words, without case, so the stem `widerruf` covers "Widerruf" and "widerrufen". A source word is found at the start of a word, so `withdraw` also covers "withdrawal". A translation without the word goes back to the model with the reason, or to the next model in the list. When no model gets it right, the last answer waits for review with the issue `term-missing`, so a person can fix one word instead of writing the whole text. A text without the word cannot be approved, in `review` or in the editor, and `check` fails on an accepted text without it, such as one translated before you added the word. When the right translation uses another form, add that form to the list.
+
 `npx blank-translation review` lists the texts that wait, each with its key and the reason. Approve one with `--accept <key>`, or delete it with `--reject <key>` so that the next `translate` tries again. The first characters of a key are enough, and `--accept all` approves every text that passes the checks. You can also set `state` to `accepted` in the file yourself.
 
 In a monorepo, list the other folders with text in your setup file: `include: ['../../packages/ui/src']`.

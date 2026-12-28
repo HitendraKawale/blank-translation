@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Deferred, Effect, type Layer } from 'effect';
 import { NO_LOCAL_MODEL } from '../build.ts';
 import { checkTranslation } from '../check/check.ts';
-import type { BlankTranslation } from '../config.ts';
+import { type BlankTranslation, termsOf } from '../config.ts';
 import type { LocaleEntry } from '../locales.ts';
 import type { FoundMessage } from '../transform/transform.ts';
 import { type Model, type TranslateResult, translateMessages } from '../translate.ts';
@@ -138,6 +138,7 @@ const translateLocale = Effect.fn('translateLocale')(function* (
         from: config.sourceLocale,
         to: locale,
         ...(config.instructions ? { instructions: config.instructions } : {}),
+        ...termsOf(config, locale),
         messages: missing.map((m) => ({ id: m.id, source: m.source, context: modelContext(m) })),
         // Saved after each batch, so an interrupted run does not pay twice.
         onBatch: (batch) => {
@@ -205,7 +206,10 @@ const translateLocale = Effect.fn('translateLocale')(function* (
 
 // ---- check ----
 
-/** Fails when a language misses a text or a file has a broken translation. Calls no model. */
+/**
+ * Fails when a language misses a text, a file has a broken translation, or an accepted translation
+ * lacks a word of the glossary, which can happen when the glossary changes. Calls no model.
+ */
 export const check = Effect.fn('check')(function* (input: CommandInput) {
   const { root, config } = input;
   const out = yield* Output;
@@ -234,8 +238,11 @@ export const check = Effect.fn('check')(function* (input: CommandInput) {
         locale,
         sourceLocale: config.sourceLocale,
         context: modelContext(message),
+        ...termsOf(config, locale),
       });
-      if (verdict !== 'reject') continue;
+      // A text for review may lack a glossary word: a person fixes it before approving.
+      const glossary = entry.state === 'accepted' && issues.some((i) => i.code === 'term-missing');
+      if (verdict !== 'reject' && !glossary) continue;
       problems++;
       lines.push(`  broken   ${locale}.json "${message.id}"  ${entry.target}`);
       for (const issue of issues) lines.push(`           ${issue.code}: ${issue.detail}`);
