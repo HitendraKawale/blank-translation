@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { checkTranslation, type Verdict } from '../src/index.ts';
+import { toAscii } from '../src/split.ts';
 
 const files = '{n, plural, one {# file} other {# files}}';
 
@@ -589,5 +590,53 @@ test('a link may not move to another case of a select', () => {
       { severity: 'review', code: 'value-lost', detail: 'https://x.example/pro when p=pro' },
       { severity: 'review', code: 'value-lost', detail: 'https://x.example/free when p=other' },
     ],
+  });
+});
+
+describe('checkTranslation reads links and digits as they are', () => {
+  test('the period after a link is not part of it', () => {
+    expect(
+      checkTranslation({
+        source: 'See https://acme.example.',
+        target: 'Siehe https://acme.example',
+        locale: 'de',
+      }).verdict,
+    ).toBe('accept');
+  });
+
+  test('a number in a localized link waits for review, it is not rejected', () => {
+    expect(
+      checkTranslation({
+        source: 'See https://acme.example/articles/481302',
+        target: 'Siehe https://acme.example/artikel/582413',
+        locale: 'de',
+      }),
+    ).toEqual({
+      verdict: 'review',
+      issues: [
+        { severity: 'review', code: 'new-url', detail: 'https://acme.example/artikel/582413' },
+        { severity: 'review', code: 'value-lost', detail: 'https://acme.example/articles/481302' },
+      ],
+    });
+  });
+
+  test('an exact case the source lacks is compared with the case the source shows', () => {
+    const source = '{n, plural, one {Use code 481302} other {Use code 990011}}';
+    const target =
+      '{n, plural, =1 {Code 481302 verwenden} one {Code 481302 verwenden} other {Code 990011 verwenden}}';
+    expect(checkTranslation({ source, target, locale: 'de', sourceLocale: 'en' }).verdict).toBe(
+      'accept',
+    );
+  });
+
+  test('mathematical digits are read by their own value', () => {
+    expect(toAscii('𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡 𝟬𝟭 ０９ ٣٠٧')).toBe('0123456789 01 09 307');
+    expect(
+      checkTranslation({
+        source: 'Your code is 481302.',
+        target: 'Ihr Code ist 𝟜𝟠𝟙𝟛𝟘𝟚.',
+        locale: 'de',
+      }).verdict,
+    ).toBe('accept');
   });
 });

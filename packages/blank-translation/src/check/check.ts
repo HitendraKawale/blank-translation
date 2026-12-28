@@ -62,6 +62,8 @@ export type CheckResult = { readonly verdict: Verdict; readonly issues: readonly
 
 export type Report = (severity: Issue['severity'], code: IssueCode, detail: string) => void;
 type Side = {
+  /** The language of the text, which decides the plural case a number gets. */
+  readonly locale: string;
   readonly text: string;
   readonly variants: readonly Variant[];
   readonly choices: ReadonlyMap<string, Choice>;
@@ -77,10 +79,10 @@ type Choice = { readonly kind: ChoiceKind; readonly keys: Set<string> };
  */
 export function checkTranslation(input: CheckInput): CheckResult {
   const { source, target, locale } = input;
-  const from = read(source);
+  const from = read(source, input.sourceLocale ?? 'en');
   let to: Side;
   try {
-    to = read(target);
+    to = read(target, locale);
   } catch (error) {
     if (!(error instanceof BlankTranslationError)) throw error;
     const issue: Issue = { severity: 'reject', code: 'malformed', detail: error.message };
@@ -97,7 +99,7 @@ export function checkTranslation(input: CheckInput): CheckResult {
     {
       // Each sentence of the translation with the source sentence a reader would see in its place.
       pairs: to.variants.flatMap((variant) => {
-        const original = from.variants.find((o) => sameSituation(o, variant, from.choices));
+        const original = from.variants.find((o) => sameSituation(o, variant, from));
         return original
           ? [{ source: original.text, target: variant.text, where: when(variant) }]
           : [];
@@ -116,9 +118,14 @@ export function checkTranslation(input: CheckInput): CheckResult {
   return { verdict: rejected ? 'reject' : list.length ? 'review' : 'accept', issues: list };
 }
 
-function read(message: string): Side {
+function read(message: string, locale: string): Side {
   const nodes = parseMessage(message);
-  return { text: plainText(nodes), variants: listVariants(nodes), choices: listChoices(nodes) };
+  return {
+    locale,
+    text: plainText(nodes),
+    variants: listVariants(nodes),
+    choices: listChoices(nodes),
+  };
 }
 
 function plainText(nodes: readonly MessageNode[]): string {
@@ -147,6 +154,9 @@ function listChoices(nodes: readonly MessageNode[], found = new Map<string, Choi
 }
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')]+/g;
+/** The links in a text, without the punctuation that ends a sentence after one. */
+const linksIn = (text: string) =>
+  (text.match(URL_PATTERN) ?? []).map((url) => url.replace(/[.,;:!?。、，！？]+$/u, ''));
 // biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is the purpose
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/;
 const longest = (variants: readonly Variant[]) => Math.max(...variants.map((v) => v.length));
@@ -158,7 +168,7 @@ function checkText(from: Side, to: Side, report: Report): void {
   if (!directionIsBalanced(to.text)) {
     report('reject', 'unbalanced-direction', 'a text direction mark is not closed');
   }
-  for (const url of to.text.match(URL_PATTERN) ?? []) {
+  for (const url of linksIn(to.text)) {
     if (!from.text.includes(url)) report('review', 'new-url', url);
   }
   // Case by case, so a code cannot move to another case of a plural or select. A case of the
@@ -166,7 +176,7 @@ function checkText(from: Side, to: Side, report: Report): void {
   // keep the values of each of them.
   for (const variant of to.variants) {
     for (const original of from.variants) {
-      if (sameSituation(original, variant, from.choices))
+      if (sameSituation(original, variant, from))
         checkValues(original.text, variant.text, when(variant), report);
     }
   }
@@ -184,17 +194,20 @@ function checkText(from: Side, to: Side, report: Report): void {
  * unchanged. A link can point to a page in the reader's language, so a lost link goes to a person.
  */
 function checkValues(source: string, target: string, where: string, report: Report): void {
-  for (const url of source.match(URL_PATTERN) ?? []) {
+  for (const url of linksIn(source)) {
     if (!target.includes(url)) report('review', 'value-lost', url + where);
   }
-  const addresses = new Set((target.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
-  for (const address of source.match(EMAIL) ?? []) {
+  // A link is judged above, by a person. Its numbers, such as an article id, are part of it.
+  const from = source.replace(URL_PATTERN, ' ');
+  const to = target.replace(URL_PATTERN, ' ');
+  const addresses = new Set((to.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
+  for (const address of from.match(EMAIL) ?? []) {
     if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
   }
   // A translation can put two numbers side by side, as in "48213 03/04/2026". Read apart, they are
   // still the numbers of the source.
-  const numbers = new Set([...exactNumbers(target), ...exactNumbers(target, false)]);
-  for (const number of exactNumbers(source)) {
+  const numbers = new Set([...exactNumbers(to), ...exactNumbers(to, false)]);
+  for (const number of exactNumbers(from)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number + where);
   }
 }
@@ -331,20 +344,36 @@ function checkVariants(from: Side, to: Side, locale: string, report: Report): vo
       if (!tags.has(id)) report('reject', 'tag-unknown', `x${id}`);
     }
     for (const original of from.variants) {
-      if (sameSituation(original, variant, from.choices))
-        compare(original, variant, locale, report);
+      if (sameSituation(original, variant, from)) compare(original, variant, locale, report);
     }
   }
 }
 
 /** True when a reader who sees `variant` in the translation would have seen `original` in the source. */
-function sameSituation(original: Variant, variant: Variant, choices: Side['choices']): boolean {
+function sameSituation(original: Variant, variant: Variant, from: Side): boolean {
   for (const [name, { key }] of original.path) {
     const chosen = variant.path.get(name)?.key;
     if (chosen === undefined) continue;
-    if (key !== (choices.get(name)?.keys.has(chosen) ? chosen : 'other')) return false;
+    if (key !== sourceCase(from, name, chosen)) return false;
   }
   return true;
+}
+
+/**
+ * The case of the source that a reader sees where the translation shows `key`. A German "=1" that
+ * English lacks is English "one", the case English shows for 1. Any other unknown case is "other".
+ */
+function sourceCase(from: Side, name: string, key: string): string {
+  const choice = from.choices.get(name);
+  if (!choice || choice.keys.has(key)) return key;
+  if (choice.kind !== 'select' && key.startsWith('=')) {
+    const rules = new Intl.PluralRules(from.locale, {
+      type: choice.kind === 'plural' ? 'cardinal' : 'ordinal',
+    });
+    const form = rules.select(Number(key.slice(1)));
+    if (choice.keys.has(form)) return form;
+  }
+  return 'other';
 }
 
 function compare(original: Variant, variant: Variant, locale: string, report: Report): void {
