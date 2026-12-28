@@ -46,9 +46,15 @@ test('shows an edited translation at once', async ({ page }, { project }) => {
   test.skip(project.name !== 'next-dev', 'development only');
   await page.goto('/pl');
   await expect(page.locator('h1')).toHaveText('Dzień dobry, Ada');
-  await whileEdited('../examples/next/locales/pl.json', '"Odbierz"', '"Pobierz"', async () => {
-    await expect(page.getByRole('button', { name: 'Pobierz' })).toBeVisible({ timeout: 15_000 });
-  });
+  await whileEdited(
+    page.getByRole('button', { name: 'Odbierz' }),
+    '../examples/next/locales/pl.json',
+    '"Odbierz"',
+    '"Pobierz"',
+    async () => {
+      await expect(page.getByRole('button', { name: 'Pobierz' })).toBeVisible({ timeout: 15_000 });
+    },
+  );
   await expect(page.getByRole('button', { name: 'Odbierz' })).toBeVisible({ timeout: 15_000 });
 });
 
@@ -57,6 +63,7 @@ test('shows edited source text at once', async ({ page }, { project }) => {
   await page.goto('/pl');
   await expect(page.locator('h1')).toHaveText('Dzień dobry, Ada');
   await whileEdited(
+    page.locator('h1'),
     '../examples/next/app/[locale]/page.tsx',
     'Good morning',
     'Good evening',

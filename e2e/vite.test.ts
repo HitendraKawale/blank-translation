@@ -29,8 +29,14 @@ test('sends no source text of the locale files to the browser', async ({ page },
 test('shows edited source text at once', async ({ page }, { project }) => {
   test.skip(project.name !== 'vite-dev', 'development only');
   await page.goto('/');
-  await whileEdited('../examples/vite/src/inbox.tsx', 'Switch role', 'Change role', async () => {
-    await expect(page.getByRole('button', { name: 'Change role' })).toBeVisible();
-  });
+  await whileEdited(
+    page.getByRole('button', { name: 'Switch role' }),
+    '../examples/vite/src/inbox.tsx',
+    'Switch role',
+    'Change role',
+    async () => {
+      await expect(page.getByRole('button', { name: 'Change role' })).toBeVisible();
+    },
+  );
   await expect(page.getByRole('button', { name: 'Switch role' })).toBeVisible();
 });
