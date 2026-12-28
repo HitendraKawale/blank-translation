@@ -242,10 +242,13 @@ function checkDates(
   const to = dateOrder(locale);
   if (!from || !to || from === to) return;
   const written = readDates(toAscii(target), to);
+  const has = (year: string, month: number, day: number) =>
+    written.some((d) => d.year === year && d.month === month && d.day === day);
   for (const date of readDates(toAscii(source), from)) {
     if (date.month === date.day) continue;
-    const same = written.filter((d) => d.year === date.year);
-    if (same.some((d) => d.month !== date.month || d.day !== date.day)) {
+    // Only the source's digits in the source's order, with the right date nowhere in the
+    // translation. Another date of the same year is a different date, not a mistake.
+    if (!has(date.year, date.month, date.day) && has(date.year, date.day, date.month)) {
       report(
         'review',
         'date-order',

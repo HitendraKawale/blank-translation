@@ -713,3 +713,17 @@ describe('checkTranslation finds a date in the order of the source', () => {
     ]);
   });
 });
+
+test('two dates of the same year are matched one to one', () => {
+  const check = (target: string) =>
+    checkTranslation({
+      source: 'From 03/04/2026 to 05/06/2026',
+      target,
+      locale: 'de',
+      sourceLocale: 'en',
+    }).issues.map((i) => i.detail);
+  expect(check('Vom 04.03.2026 bis 06.05.2026')).toEqual([]);
+  expect(check('Vom 04.03.2026 bis 05.06.2026')).toEqual([
+    '05/06/2026 is month/day/year, but de reads day/month/year',
+  ]);
+});
