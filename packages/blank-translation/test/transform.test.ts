@@ -45,6 +45,16 @@ describe('messages', () => {
       '<Select value={role} admin="Admin #1" other="Member" />',
       '{role, select, admin {Admin #1} other {Member}}',
     ],
+    [
+      'select in a plural',
+      '<Plural value={n} one="# file" other={<Select value={kind} photo="# photos" other="# files" />} />',
+      '{n, plural, one {# file} other {{kind, select, photo {# photos} other {# files}}}}',
+    ],
+    [
+      'plural in a plural',
+      '<Plural value={n} one="# folder" other={<Plural value={m} one="# file" other="# files" />} />',
+      '{n, plural, one {# folder} other {{m, plural, one {# file} other {# files}}}}',
+    ],
   ])('%s', (_, jsx, expected) => {
     expect(source(jsx)).toBe(expected);
   });
@@ -136,11 +146,43 @@ describe('t()', () => {
     ],
     ['a trailing comma', "function A() { const t = useT(); return t(\n'Home',\n); }"],
     ['extra brackets', "function A() { const t = useT(); return t(('Home')); }"],
+    [
+      'a switch case',
+      "function A() { switch (x) { case 1: const t = useT(); return t('Home'); } }",
+    ],
+    [
+      'a later value in a switch case',
+      "function A() { switch (x) { case 1: let t; t = useT(); return t('Home'); } }",
+    ],
   ])('finds %s', (_, code) => {
     const imports = `import { useT, type Translate } from 'blank-translation/react';\n`;
     const result = transform(imports + code, 'a.tsx');
     expect(result?.messages.map((m) => m.source)).toEqual(['Home']);
     expect(result?.code).toMatch(/'Home'[)\s]*,\s*undefined, "[0-9a-f]{16}"\)/);
+  });
+
+  test.each([
+    ['a for...of loop', 'for (const t of list) t(x);'],
+    ['a for...in loop', 'for (const t in list) t(x);'],
+    ['a for loop', 'for (let t = first; t; t = t.next) t(x);'],
+    ['a catch', 'try { run(); } catch (t) { t(x); }'],
+    ['a nested function', '{ function t(x) { return x; } t(x); }'],
+    ['a switch case', 'switch (x) { case 1: const t = other; t(x); }'],
+  ])('leaves another t from %s alone', (_, body) => {
+    const { messages } = run(`function A() { const t = useT(); ${body} return t('Home'); }`);
+    expect(messages.map((m) => m.source)).toEqual(['Home']);
+  });
+
+  test('an assignment in one case of a switch does not change another case', () => {
+    const code =
+      "function A(x) { let t = useT(); switch (x) { case 1: return t('Home'); case 2: t = other; } }";
+    expect(run(code).messages.map((m) => m.source)).toEqual(['Home']);
+  });
+
+  test('the value of a switch keeps the scope from before its cases', () => {
+    const code =
+      "function A(t, x) { switch (t(x)) { case 1: const t = useT(); return t('Home'); } }";
+    expect(run(code).messages.map((m) => m.source)).toEqual(['Home']);
   });
 
   test.each([
