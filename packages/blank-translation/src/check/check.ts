@@ -1,5 +1,6 @@
 import { BlankTranslationError } from '../errors.ts';
 import { type ChoiceKind, type MessageNode, parseMessage } from '../message.ts';
+import { toAscii } from '../split.ts';
 import { checkMeaning } from './meaning.ts';
 import { pluralForms } from './plural.ts';
 import { listVariants, type Variant } from './variants.ts';
@@ -13,6 +14,7 @@ export type IssueCode =
   | 'control-character'
   | 'unbalanced-direction'
   | 'new-url'
+  | 'value-lost'
   | 'unchanged'
   | 'untranslated'
   | 'wrong-script'
@@ -60,6 +62,8 @@ export type CheckResult = { readonly verdict: Verdict; readonly issues: readonly
 
 export type Report = (severity: Issue['severity'], code: IssueCode, detail: string) => void;
 type Side = {
+  /** The language of the text, which decides the plural case a number gets. */
+  readonly locale: string;
   readonly text: string;
   readonly variants: readonly Variant[];
   readonly choices: ReadonlyMap<string, Choice>;
@@ -75,10 +79,10 @@ type Choice = { readonly kind: ChoiceKind; readonly keys: Set<string> };
  */
 export function checkTranslation(input: CheckInput): CheckResult {
   const { source, target, locale } = input;
-  const from = read(source);
+  const from = read(source, input.sourceLocale ?? 'en');
   let to: Side;
   try {
-    to = read(target);
+    to = read(target, locale);
   } catch (error) {
     if (!(error instanceof BlankTranslationError)) throw error;
     const issue: Issue = { severity: 'reject', code: 'malformed', detail: error.message };
@@ -95,7 +99,7 @@ export function checkTranslation(input: CheckInput): CheckResult {
     {
       // Each sentence of the translation with the source sentence a reader would see in its place.
       pairs: to.variants.flatMap((variant) => {
-        const original = from.variants.find((o) => sameSituation(o, variant, from.choices));
+        const original = from.variants.find((o) => sameSituation(o, variant, from));
         return original
           ? [{ source: original.text, target: variant.text, where: when(variant) }]
           : [];
@@ -114,9 +118,14 @@ export function checkTranslation(input: CheckInput): CheckResult {
   return { verdict: rejected ? 'reject' : list.length ? 'review' : 'accept', issues: list };
 }
 
-function read(message: string): Side {
+function read(message: string, locale: string): Side {
   const nodes = parseMessage(message);
-  return { text: plainText(nodes), variants: listVariants(nodes), choices: listChoices(nodes) };
+  return {
+    locale,
+    text: plainText(nodes),
+    variants: listVariants(nodes),
+    choices: listChoices(nodes),
+  };
 }
 
 function plainText(nodes: readonly MessageNode[]): string {
@@ -145,6 +154,9 @@ function listChoices(nodes: readonly MessageNode[], found = new Map<string, Choi
 }
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')]+/g;
+/** The links in a text, without the punctuation that ends a sentence after one. */
+const linksIn = (text: string) =>
+  (text.match(URL_PATTERN) ?? []).map((url) => url.replace(/[.,;:!?。、，！？]+$/u, ''));
 // biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is the purpose
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd]/;
 const longest = (variants: readonly Variant[]) => Math.max(...variants.map((v) => v.length));
@@ -156,8 +168,17 @@ function checkText(from: Side, to: Side, report: Report): void {
   if (!directionIsBalanced(to.text)) {
     report('reject', 'unbalanced-direction', 'a text direction mark is not closed');
   }
-  for (const url of to.text.match(URL_PATTERN) ?? []) {
+  for (const url of linksIn(to.text)) {
     if (!from.text.includes(url)) report('review', 'new-url', url);
+  }
+  // Case by case, so a code cannot move to another case of a plural or select. A case of the
+  // translation that stands for several cases of the source, as when Japanese drops a plural, must
+  // keep the values of each of them.
+  for (const variant of to.variants) {
+    for (const original of from.variants) {
+      if (sameSituation(original, variant, from))
+        checkValues(original.text, variant.text, when(variant), report);
+    }
   }
   const before = longest(from.variants);
   const after = longest(to.variants);
@@ -166,6 +187,140 @@ function checkText(from: Side, to: Side, report: Report): void {
     const severity = after > before * 5 ? 'reject' : 'review';
     report(severity, 'too-long', `${after} characters from ${before}`);
   }
+}
+
+/**
+ * Links, email addresses and numbers that no translation writes in words must reach the reader
+ * unchanged. A link can point to a page in the reader's language, so a lost link goes to a person.
+ */
+function checkValues(source: string, target: string, where: string, report: Report): void {
+  for (const url of linksIn(source)) {
+    if (!target.includes(url)) report('review', 'value-lost', url + where);
+  }
+  // A link is judged above, by a person. Its numbers, such as an article id, are part of it.
+  const from = source.replace(URL_PATTERN, ' ');
+  const to = target.replace(URL_PATTERN, ' ');
+  const addresses = new Set((to.match(EMAIL) ?? []).map((a) => a.toLowerCase()));
+  for (const address of from.match(EMAIL) ?? []) {
+    if (!addresses.has(address.toLowerCase())) report('reject', 'value-lost', address + where);
+  }
+  // A translation can put two numbers side by side, as in "48213 03/04/2026". Read apart, they are
+  // still the numbers of the source. "1.234" in the source can be 1234 or 1.234, so a decimal with
+  // three digits after the point, such as Arabic "١٫٢٣٤", also counts as 1234.
+  const numbers = new Set([...exactNumbers(to, true, true), ...exactNumbers(to, false, true)]);
+  // "A-123 456 items" may be a code and a count, not 123456. When the translation has each group
+  // as a number of its own, it kept them. A group inside another grouped number does not count, so
+  // an IBAN with a group repeated or dropped is still caught.
+  const grouped = groupedNumbers(from);
+  const alone = singleGroups(to);
+  for (const number of exactNumbers(from)) {
+    if (numbers.has(number)) continue;
+    if (grouped.get(number)?.every((group) => alone.has(group))) continue;
+    report('reject', 'value-lost', number + where);
+  }
+}
+
+// ASCII only: Japanese and Korean write a particle right after an address, as in "billing@acme.exampleに".
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+
+/**
+ * Numbers that no translation writes in words: four digits or more, such as a year, an IBAN, an
+ * order number or a one-time code, and numbers with a decimal part, such as a rate of 1.5%. They are
+ * in ASCII digits, with a minus sign when they have one. A model may write them in the target's
+ * digits or group them differently, so "١٠٬٠٠٠", "10.000", "10 000" and "1,00,000" are read as the
+ * same kind of number and "1,5" is 1.5, but a digit or a sign it drops or changes is caught. A date
+ * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
+ *
+ * With `spaces`, digit groups split by spaces ("DE89 3704 0044", "10 000") are one number. Without
+ * it, each group is read on its own. With `both`, a point or comma before three digits is read both
+ * ways: Arabic "١٫٢٣٤" is also 1234, and "1.234" is also the decimal 1.234.
+ */
+function exactNumbers(text: string, spaces = true, both = false): string[] {
+  const raw = toAscii(text);
+  const ascii = withoutSeparators(raw);
+  const joined = spaces
+    ? ascii.replace(SPACED, (run) =>
+        groupsOf(run)
+          .map((g) => g.join(''))
+          .join(' '),
+      )
+    : ascii;
+  // A sign only after a space or a bracket: the hyphen in "A-48213" or "2025-2026" is not one.
+  const sign = '((?<=^|[\\s(])[-\u2212])?';
+  const long = [...joined.matchAll(new RegExp(`${sign}(\\d+)`, 'g'))]
+    .filter(([, , digits]) => (digits ?? '').length >= 4)
+    .map(([, minus, digits]) => (minus ? '-' : '') + digits);
+  // Not a part of "31.12.2025" or "v1.2.3", whose parts are the long numbers or a version.
+  const decimal = new RegExp(`(?<![\\d.,٫])${sign}(\\d+)[.,٫](\\d+)(?![.,٫]?\\d)`, 'g');
+  const decimals = (from: string) =>
+    [...from.matchAll(decimal)].flatMap(([, minus, whole, part = '']) => {
+      const sign = minus ? '-' : '';
+      // 1.5 and 1,50 are the same value.
+      const value = `${sign}${whole}.${part.replace(/0+$/, '') || '0'}`;
+      return both && part.length === 3 ? [value, `${sign}${whole}${part}`] : [value];
+    });
+  // With `both`, "1.234" is also read before the thousands rule joins it, as the decimal 1.234.
+  return [...long, ...decimals(joined), ...(both ? decimals(raw) : [])];
+}
+
+/**
+ * Splits a space-separated run into the numbers it holds. Groups are one number, as in "10 000" or
+ * "DE89 3704 0044 0532 0130 00": groups of three or four digits, after a first group that is no
+ * longer, with a shorter last group only after two full ones. Groups of four, as in a card number or
+ * an IBAN, need three groups at least, because "A-1234 2026" is a code and a year. "48213 03/04/2026"
+ * is two numbers too.
+ */
+function groupsOf(run: string): string[][] {
+  const groups = run.split(/[ \u00a0\u202f]/);
+  const out: string[][] = [];
+  let i = 0;
+  while (i < groups.length) {
+    const first = groups[i] ?? '';
+    const size = groups[i + 1]?.length ?? 0;
+    let end = i + 1;
+    while (groups[end + 1]?.length === size) end++;
+    const last = groups[end + 1];
+    if (last !== undefined && last.length < size && end - i >= 2) end++;
+    // Groups of four need three groups at least, as in a card number or an IBAN.
+    const isNumber =
+      (size === 3 || size === 4) && first.length <= size && (size === 3 || end - i >= 2);
+    if (!isNumber) {
+      out.push([first]);
+      i++;
+      continue;
+    }
+    out.push(groups.slice(i, end + 1));
+    i = end + 1;
+  }
+  return out;
+}
+
+/** Thousands separators removed, as in "1,000,000", "1.000" and Indian "1,00,000". */
+function withoutSeparators(ascii: string): string {
+  return ascii
+    .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
+    .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
+}
+
+const SPACED = /\d+(?:[ \u00a0\u202f]\d+)+/g;
+
+/** The numbers that `exactNumbers` joins from groups, such as 123456 from "123 456", with their groups. */
+function groupedNumbers(text: string): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const [run] of withoutSeparators(toAscii(text)).matchAll(SPACED)) {
+    for (const groups of groupsOf(run)) if (groups.length > 1) found.set(groups.join(''), groups);
+  }
+  return found;
+}
+
+/**
+ * Numbers written on their own, not as a group of a longer number. Groups joined by a space, a
+ * hyphen, a dash, a point or a slash are one number, as in "DE89-3704-0044".
+ */
+function singleGroups(text: string): Set<string> {
+  const runs =
+    withoutSeparators(toAscii(text)).match(/\d+(?:[ \u00a0\u202f\-\u2010-\u2013./]\d+)*/g) ?? [];
+  return new Set(runs.filter((run) => /^\d+$/.test(run)));
 }
 
 /** Direction marks are normal in Arabic and Hebrew, but an open one changes the text that follows the message. */
@@ -239,20 +394,36 @@ function checkVariants(from: Side, to: Side, locale: string, report: Report): vo
       if (!tags.has(id)) report('reject', 'tag-unknown', `x${id}`);
     }
     for (const original of from.variants) {
-      if (sameSituation(original, variant, from.choices))
-        compare(original, variant, locale, report);
+      if (sameSituation(original, variant, from)) compare(original, variant, locale, report);
     }
   }
 }
 
 /** True when a reader who sees `variant` in the translation would have seen `original` in the source. */
-function sameSituation(original: Variant, variant: Variant, choices: Side['choices']): boolean {
+function sameSituation(original: Variant, variant: Variant, from: Side): boolean {
   for (const [name, { key }] of original.path) {
     const chosen = variant.path.get(name)?.key;
     if (chosen === undefined) continue;
-    if (key !== (choices.get(name)?.keys.has(chosen) ? chosen : 'other')) return false;
+    if (key !== sourceCase(from, name, chosen)) return false;
   }
   return true;
+}
+
+/**
+ * The case of the source that a reader sees where the translation shows `key`. A German "=1" that
+ * English lacks is English "one", the case English shows for 1. Any other unknown case is "other".
+ */
+function sourceCase(from: Side, name: string, key: string): string {
+  const choice = from.choices.get(name);
+  if (!choice || choice.keys.has(key)) return key;
+  if (choice.kind !== 'select' && key.startsWith('=')) {
+    const rules = new Intl.PluralRules(from.locale, {
+      type: choice.kind === 'plural' ? 'cardinal' : 'ordinal',
+    });
+    const form = rules.select(Number(key.slice(1)));
+    if (choice.keys.has(form)) return form;
+  }
+  return 'other';
 }
 
 function compare(original: Variant, variant: Variant, locale: string, report: Report): void {

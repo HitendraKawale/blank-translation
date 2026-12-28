@@ -167,14 +167,18 @@ function numbersIn(nodes: readonly MessageNode[], found = new Set<number>()): Se
   return found;
 }
 
-/** Unicode decimal digits as 0 to 9. Each digit is in a run of ten that starts at its zero. */
-function toAscii(text: string): string {
+/**
+ * Unicode decimal digits as 0 to 9. Digits come in runs of ten that start at zero, and some runs are
+ * next to each other, such as the five styles of mathematical digits, so a digit's value is its
+ * distance from the start of the whole run.
+ */
+export function toAscii(text: string): string {
   return [...text]
     .map((char) => {
       if (!/\p{Nd}/u.test(char)) return char;
       const point = char.codePointAt(0) ?? 0;
       let zero = point;
-      while (zero > 0 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1)) && point - zero < 9) zero--;
+      while (zero > 0 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
       return String((point - zero) % 10);
     })
     .join('');

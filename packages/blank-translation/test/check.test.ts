@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { checkTranslation, type Verdict } from '../src/index.ts';
+import { toAscii } from '../src/split.ts';
 
 const files = '{n, plural, one {# file} other {# files}}';
 
@@ -408,4 +409,276 @@ describe('checkTranslation finds answers that are not a translation', () => {
     checkTranslation({ source: 'Save changes', target, locale: 'de' });
     expect(performance.now() - started).toBeLessThan(500);
   });
+});
+
+describe('checkTranslation keeps addresses, links and long numbers', () => {
+  const verdict = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale });
+
+  test.each<[string, string, string, string, Verdict]>([
+    [
+      'email kept',
+      'Write to billing@acme.example.',
+      'Écrivez à billing@acme.example.',
+      'fr',
+      'accept',
+    ],
+    [
+      'email changed',
+      'Write to billing@acme.example.',
+      'Escriba a billing@acme.ejemplo.',
+      'es',
+      'reject',
+    ],
+    [
+      'email user changed',
+      'Write to billing@acme.example.',
+      'Écrivez à facturation@acme.example.',
+      'fr',
+      'reject',
+    ],
+    [
+      'IBAN kept',
+      'Bank account IBAN: DE89 3704 0044 0532 0130 00',
+      '银行账户 IBAN：DE89 3704 0044 0532 0130 00',
+      'zh',
+      'accept',
+    ],
+    [
+      'IBAN with a group repeated',
+      'Bank account IBAN: DE89 3704 0044 0532 0130 00',
+      '银行账户 IBAN：DE89 3704 0044 0044 0532 0130 00',
+      'zh',
+      'reject',
+    ],
+    ['code shortened', 'Your code is 481302.', 'आपका कोड 4813 है।', 'hi', 'reject'],
+    ['code in Arabic digits', 'Your code is 481302.', 'رمزك هو ٤٨١٣٠٢.', 'ar', 'accept'],
+    ['thousands regrouped', 'Up to 10,000 requests', 'Bis zu 10.000 Anfragen', 'de', 'accept'],
+    [
+      'thousands with spaces',
+      'Up to 10,000 requests',
+      "Jusqu'à 10\u202f000 requêtes",
+      'fr',
+      'accept',
+    ],
+    ['date reordered', 'Due 12/31/2025', 'Fällig am 31.12.2025', 'de', 'accept'],
+    [
+      'short numbers may be words',
+      'Pay within 30 days',
+      'Zahlen Sie innerhalb von dreißig Tagen',
+      'de',
+      'accept',
+    ],
+    [
+      'link changed',
+      'See https://acme.example/help',
+      'Siehe https://acme.example/hilfe',
+      'de',
+      'review',
+    ],
+  ])('%s', (_, source, target, locale, expected) => {
+    expect(verdict(source, target, locale).verdict).toBe(expected);
+  });
+
+  test('names what changed', () => {
+    expect(verdict('Your code is 481302.', 'Ihr Code ist 4813.', 'de').issues).toEqual([
+      { severity: 'reject', code: 'value-lost', detail: '481302' },
+    ]);
+  });
+});
+
+describe('checkTranslation keeps numbers with a decimal part', () => {
+  test.each<[string, string, string, string, Verdict]>([
+    [
+      'written with a comma',
+      'A fee of 1.5% per month',
+      'Eine Gebühr von 1,5 % pro Monat',
+      'de',
+      'accept',
+    ],
+    ['changed', 'A fee of 1.5% per month', 'प्रति माह 1.1% का शुल्क', 'hi', 'reject'],
+    [
+      'a version is not a decimal',
+      'Update to v1.2.3 now',
+      'Jetzt auf v1.2.3 aktualisieren',
+      'de',
+      'accept',
+    ],
+  ])('%s', (_, source, target, locale, expected) => {
+    expect(checkTranslation({ source, target, locale }).verdict).toBe(expected);
+  });
+});
+
+test('a code may not move to another case of a select', () => {
+  const source = '{plan, select, pro {Use code 481302} other {Use code 990011}}';
+  const swapped = '{plan, select, pro {Code 990011 verwenden} other {Code 481302 verwenden}}';
+  const kept = '{plan, select, pro {Code 481302 verwenden} other {Code 990011 verwenden}}';
+  expect(checkTranslation({ source, target: kept, locale: 'de' }).verdict).toBe('accept');
+  expect(checkTranslation({ source, target: swapped, locale: 'de' }).issues).toEqual([
+    { severity: 'reject', code: 'value-lost', detail: '481302 when plan=pro' },
+    { severity: 'reject', code: 'value-lost', detail: '990011 when plan=other' },
+  ]);
+});
+
+test('an address before a Japanese particle, and two numbers side by side, are kept', () => {
+  const check = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale }).issues.filter((i) => i.code === 'value-lost');
+  expect(
+    check('Email billing@acme.example.', 'billing@acme.exampleにメールしてください。', 'ja'),
+  ).toEqual([]);
+  expect(
+    check('Email billing@acme.example.', '빌링@acme.example에 이메일을 보내세요.', 'ko'),
+  ).toHaveLength(1);
+  expect(
+    check('Order A-48213 shipped on 03/04/2026.', 'आदेश A-48213 03/04/2026 को भेजा गया।', 'hi'),
+  ).toEqual([]);
+});
+
+describe('checkTranslation reads numbers the way people write them', () => {
+  const lost = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale })
+      .issues.filter((i) => i.code === 'value-lost')
+      .map((i) => i.detail);
+
+  test('a code next to a date is two numbers', () => {
+    expect(
+      lost('Order A-48213 03/04/2026 shipped.', 'आदेश A-48213 को 03/04/2026 को भेजा गया।', 'hi'),
+    ).toEqual([]);
+  });
+
+  test('Indian grouping is the same number', () => {
+    expect(lost('Up to 100,000 requests', 'अधिकतम 1,00,000 अनुरोध', 'hi')).toEqual([]);
+    expect(lost('Up to 100,000 requests', 'अधिकतम 1,00,001 अनुरोध', 'hi')).toEqual(['100000']);
+  });
+
+  test('a minus sign is part of the number', () => {
+    expect(
+      lost('A change of -1.5% per month', 'Eine Veränderung von 1,5 % pro Monat', 'de'),
+    ).toEqual(['-1.5']);
+    expect(
+      lost('A change of 1.5% per month', 'Eine Veränderung von -1,5 % pro Monat', 'de'),
+    ).toEqual(['1.5']);
+    expect(
+      lost('A change of -1.5% per month', 'Eine Veränderung von −1,5 % pro Monat', 'de'),
+    ).toEqual([]);
+    expect(lost('Valid 2025-2026', 'Gültig 2025-2026', 'de')).toEqual([]);
+  });
+
+  test('a code and a count of three digits each may be written apart', () => {
+    expect(
+      lost(
+        'Order A-123 456 items shipped in 2026.',
+        'El pedido A-123 envió 456 artículos en 2026.',
+        'es',
+      ),
+    ).toEqual([]);
+    expect(lost('Up to 1 000 000 requests', 'Bis zu 1 000 Anfragen', 'de')).toHaveLength(1);
+    expect(
+      lost('IBAN: DE89 3704 0044 0532 0130 00', 'IBAN: DE89-3704-0044-0044-0532-0130-00', 'de'),
+    ).toHaveLength(1);
+  });
+
+  test('a code and a year of four digits each are two numbers', () => {
+    expect(lost('Order A-1234 2026 shipped.', 'El pedido A-1234 se envió en 2026.', 'es')).toEqual(
+      [],
+    );
+    expect(lost('Card 4111 1111 1111 1111', 'Karte 4111 1111 1111 1112', 'de')).toHaveLength(1);
+  });
+
+  test('an IBAN that loses its last group is caught', () => {
+    expect(
+      lost('IBAN: DE89 3704 0044 0532 0130 00', 'IBAN : DE89 3704 0044 0532 0130', 'fr'),
+    ).toHaveLength(1);
+  });
+});
+
+test('a translation without the plural keeps the values of every source case', () => {
+  const source =
+    '{n, plural, one {Use code 481302 for {n} file} other {Use code 990011 for {n} files}}';
+  expect(
+    checkTranslation({ source, target: '{n}個のファイルにコード481302を使用', locale: 'ja' })
+      .issues,
+  ).toContainEqual({ severity: 'reject', code: 'value-lost', detail: '990011' });
+});
+
+test('a link may not move to another case of a select', () => {
+  const source = '{p, select, pro {See https://x.example/pro} other {See https://x.example/free}}';
+  const swapped =
+    '{p, select, pro {Siehe https://x.example/free} other {Siehe https://x.example/pro}}';
+  expect(checkTranslation({ source, target: swapped, locale: 'de' })).toEqual({
+    verdict: 'review',
+    issues: [
+      { severity: 'review', code: 'value-lost', detail: 'https://x.example/pro when p=pro' },
+      { severity: 'review', code: 'value-lost', detail: 'https://x.example/free when p=other' },
+    ],
+  });
+});
+
+describe('checkTranslation reads links and digits as they are', () => {
+  test('the period after a link is not part of it', () => {
+    expect(
+      checkTranslation({
+        source: 'See https://acme.example.',
+        target: 'Siehe https://acme.example',
+        locale: 'de',
+      }).verdict,
+    ).toBe('accept');
+  });
+
+  test('a number in a localized link waits for review, it is not rejected', () => {
+    expect(
+      checkTranslation({
+        source: 'See https://acme.example/articles/481302',
+        target: 'Siehe https://acme.example/artikel/582413',
+        locale: 'de',
+      }),
+    ).toEqual({
+      verdict: 'review',
+      issues: [
+        { severity: 'review', code: 'new-url', detail: 'https://acme.example/artikel/582413' },
+        { severity: 'review', code: 'value-lost', detail: 'https://acme.example/articles/481302' },
+      ],
+    });
+  });
+
+  test('an exact case the source lacks is compared with the case the source shows', () => {
+    const source = '{n, plural, one {Use code 481302} other {Use code 990011}}';
+    const target =
+      '{n, plural, =1 {Code 481302 verwenden} one {Code 481302 verwenden} other {Code 990011 verwenden}}';
+    expect(checkTranslation({ source, target, locale: 'de', sourceLocale: 'en' }).verdict).toBe(
+      'accept',
+    );
+  });
+
+  test('mathematical digits are read by their own value', () => {
+    expect(toAscii('𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡 𝟬𝟭 ０９ ٣٠٧')).toBe('0123456789 01 09 307');
+    expect(
+      checkTranslation({
+        source: 'Your code is 481302.',
+        target: 'Ihr Code ist 𝟜𝟠𝟙𝟛𝟘𝟚.',
+        locale: 'de',
+      }).verdict,
+    ).toBe('accept');
+  });
+});
+
+test('a point before three digits may be a decimal point or a thousands separator', () => {
+  const verdict = (source: string, target: string, locale: string) =>
+    checkTranslation({ source, target, locale }).verdict;
+  expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٤ كغ', 'ar')).toBe('accept');
+  expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٥ كغ', 'ar')).toBe('reject');
+  expect(verdict('Up to 1.500 requests', 'حتى ١٫٥٠٠ طلب', 'ar')).toBe('accept');
+  expect(verdict('وزن ١٫٢٣٤ كغ', 'A weight of 1.234 kg', 'en')).toBe('accept');
+  expect(verdict('وزن ١٫٥ كغ', 'A weight of 1.500 kg', 'en')).toBe('accept');
+  expect(verdict('وزن ١٫٢٣٤ كغ', 'A weight of 1.235 kg', 'en')).toBe('reject');
+  expect(verdict('Up to 1,234 requests', 'Bis zu 1.234 Anfragen', 'de')).toBe('accept');
+});
+
+test('trailing zeros after the decimal point do not change a number', () => {
+  const verdict = (source: string, target: string) =>
+    checkTranslation({ source, target, locale: 'de' }).verdict;
+  expect(verdict('A fee of 1.5% per month', 'Eine Gebühr von 1,50 % pro Monat')).toBe('accept');
+  expect(verdict('A fee of 1.50% per month', 'Eine Gebühr von 1,5 % pro Monat')).toBe('accept');
+  expect(verdict('A fee of 1.5% per month', 'Eine Gebühr von 1,05 % pro Monat')).toBe('reject');
+  expect(verdict('Costs 2.00 a month', 'Kostet 2,10 im Monat')).toBe('reject');
 });
