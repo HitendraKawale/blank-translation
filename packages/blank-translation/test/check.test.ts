@@ -654,6 +654,9 @@ test('a point before three digits may be a decimal point or a thousands separato
   expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٤ كغ', 'ar')).toBe('accept');
   expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٥ كغ', 'ar')).toBe('reject');
   expect(verdict('Up to 1.500 requests', 'حتى ١٫٥٠٠ طلب', 'ar')).toBe('accept');
+  expect(verdict('وزن ١٫٢٣٤ كغ', 'A weight of 1.234 kg', 'en')).toBe('accept');
+  expect(verdict('وزن ١٫٥ كغ', 'A weight of 1.500 kg', 'en')).toBe('accept');
+  expect(verdict('وزن ١٫٢٣٤ كغ', 'A weight of 1.235 kg', 'en')).toBe('reject');
   expect(verdict('Up to 1,234 requests', 'Bis zu 1.234 Anfragen', 'de')).toBe('accept');
 });
 

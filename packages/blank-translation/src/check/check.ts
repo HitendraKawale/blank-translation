@@ -225,11 +225,12 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
  * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
  *
  * With `spaces`, digit groups split by spaces ("DE89 3704 0044", "10 000") are one number. Without
- * it, each group is read on its own. With `both`, a decimal with three digits after the point, such
- * as Arabic "١٫٢٣٤", is also read as the joined number, 1234.
+ * it, each group is read on its own. With `both`, a point or comma before three digits is read both
+ * ways: Arabic "١٫٢٣٤" is also 1234, and "1.234" is also the decimal 1.234.
  */
 function exactNumbers(text: string, spaces = true, both = false): string[] {
-  const ascii = toAscii(text)
+  const raw = toAscii(text);
+  const ascii = raw
     .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
     .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
   const joined = spaces ? ascii.replace(/\d+(?:[ \u00a0\u202f]\d+)+/g, joinGroups) : ascii;
@@ -240,15 +241,15 @@ function exactNumbers(text: string, spaces = true, both = false): string[] {
     .map(([, minus, digits]) => (minus ? '-' : '') + digits);
   // Not a part of "31.12.2025" or "v1.2.3", whose parts are the long numbers or a version.
   const decimal = new RegExp(`(?<![\\d.,٫])${sign}(\\d+)[.,٫](\\d+)(?![.,٫]?\\d)`, 'g');
-  return [
-    ...long,
-    ...[...joined.matchAll(decimal)].flatMap(([, minus, whole, part = '']) => {
+  const decimals = (from: string) =>
+    [...from.matchAll(decimal)].flatMap(([, minus, whole, part = '']) => {
       const sign = minus ? '-' : '';
       // 1.5 and 1,50 are the same value.
       const value = `${sign}${whole}.${part.replace(/0+$/, '') || '0'}`;
       return both && part.length === 3 ? [value, `${sign}${whole}${part}`] : [value];
-    }),
-  ];
+    });
+  // With `both`, "1.234" is also read before the thousands rule joins it, as the decimal 1.234.
+  return [...long, ...decimals(joined), ...(both ? decimals(raw) : [])];
 }
 
 /**
