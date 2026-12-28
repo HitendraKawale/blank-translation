@@ -646,5 +646,15 @@ test('a point before three digits may be a decimal point or a thousands separato
     checkTranslation({ source, target, locale }).verdict;
   expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٤ كغ', 'ar')).toBe('accept');
   expect(verdict('A weight of 1.234 kg', 'وزن ١٫٢٣٥ كغ', 'ar')).toBe('reject');
+  expect(verdict('Up to 1.500 requests', 'حتى ١٫٥٠٠ طلب', 'ar')).toBe('accept');
   expect(verdict('Up to 1,234 requests', 'Bis zu 1.234 Anfragen', 'de')).toBe('accept');
+});
+
+test('trailing zeros after the decimal point do not change a number', () => {
+  const verdict = (source: string, target: string) =>
+    checkTranslation({ source, target, locale: 'de' }).verdict;
+  expect(verdict('A fee of 1.5% per month', 'Eine Gebühr von 1,50 % pro Monat')).toBe('accept');
+  expect(verdict('A fee of 1.50% per month', 'Eine Gebühr von 1,5 % pro Monat')).toBe('accept');
+  expect(verdict('A fee of 1.5% per month', 'Eine Gebühr von 1,05 % pro Monat')).toBe('reject');
+  expect(verdict('Costs 2.00 a month', 'Kostet 2,10 im Monat')).toBe('reject');
 });

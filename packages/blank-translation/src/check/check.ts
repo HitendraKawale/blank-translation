@@ -207,12 +207,7 @@ function checkValues(source: string, target: string, where: string, report: Repo
   // A translation can put two numbers side by side, as in "48213 03/04/2026". Read apart, they are
   // still the numbers of the source. "1.234" in the source can be 1234 or 1.234, so a decimal with
   // three digits after the point, such as Arabic "١٫٢٣٤", also counts as 1234.
-  const numbers = new Set(
-    [...exactNumbers(to), ...exactNumbers(to, false)].flatMap((n) => [
-      n,
-      n.replace(/^(-?\d+)\.(\d{3})$/, '$1$2'),
-    ]),
-  );
+  const numbers = new Set([...exactNumbers(to, true, true), ...exactNumbers(to, false, true)]);
   for (const number of exactNumbers(from)) {
     if (!numbers.has(number)) report('reject', 'value-lost', number + where);
   }
@@ -230,9 +225,10 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
  * may change its order: "12/31/2025" and "31.12.2025" both keep 2025.
  *
  * With `spaces`, digit groups split by spaces ("DE89 3704 0044", "10 000") are one number. Without
- * it, each group is read on its own.
+ * it, each group is read on its own. With `both`, a decimal with three digits after the point, such
+ * as Arabic "١٫٢٣٤", is also read as the joined number, 1234.
  */
-function exactNumbers(text: string, spaces = true): string[] {
+function exactNumbers(text: string, spaces = true, both = false): string[] {
   const ascii = toAscii(text)
     .replace(/(?<![\d.,٬])\d{1,2}(?:[,٬]\d{2})+[,٬]\d{3}(?![\d,٬])/g, (n) => n.replace(/[,٬]/g, ''))
     .replace(/(\d)[.,'’٬](?=\d{3}(?!\d))/g, '$1');
@@ -246,9 +242,12 @@ function exactNumbers(text: string, spaces = true): string[] {
   const decimal = new RegExp(`(?<![\\d.,٫])${sign}(\\d+)[.,٫](\\d+)(?![.,٫]?\\d)`, 'g');
   return [
     ...long,
-    ...[...joined.matchAll(decimal)].map(
-      ([, minus, whole, part]) => `${minus ? '-' : ''}${whole}.${part}`,
-    ),
+    ...[...joined.matchAll(decimal)].flatMap(([, minus, whole, part = '']) => {
+      const sign = minus ? '-' : '';
+      // 1.5 and 1,50 are the same value.
+      const value = `${sign}${whole}.${part.replace(/0+$/, '') || '0'}`;
+      return both && part.length === 3 ? [value, `${sign}${whole}${part}`] : [value];
+    }),
   ];
 }
 
