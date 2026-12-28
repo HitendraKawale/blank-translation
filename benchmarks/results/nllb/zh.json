@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3910,
+  "peakMemoryMB": 3920,
   "run": {
     "language": "zh",
     "load": {
-      "wallSeconds": 2.328378,
-      "cpuSeconds": 3.770085,
+      "wallSeconds": 2.465036833,
+      "cpuSeconds": 4.353803,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 82.144752167,
-      "cpuSeconds": 293.184884,
+      "wallSeconds": 91.930105209,
+      "cpuSeconds": 325.127778,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "您可以随时撤销您的同意,撤销不会影响撤销前进行的处理的合法性.",
+        "target": "您可以随时撤销您的同意. 撤销不会影响撤销前进行的处理的合法性.",
         "issues": [],
         "checks": [
           {
@@ -109,7 +109,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "本协定受德国联邦共和国法律的约束,柏林法院具有独占管辖权.",
+        "target": "本协定由德国联邦共和国法律规范. 柏林的法院具有独占管辖权.",
         "issues": [],
         "checks": [
           {
@@ -257,7 +257,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "付款期限:净30天. 延迟账单每月1.5%的费用适用于逾期余额.",
+        "target": "付款期限:净30天. 延迟收费为每月1.5%适用于延迟收支.",
         "issues": [],
         "checks": [
           {
@@ -321,7 +321,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "您的账单的问题? 电子邮件发送到账单@acme.example或拨打+49 30 1234567.",
+        "target": "关于你的账单的问题? 电子邮件发送到acme.example或拨打+49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -399,7 +399,9 @@
         "source": "{count, plural, one {# file was deleted} other {# files were deleted}}",
         "status": "rejected",
         "target": "{count, plural, other {删除了两个文件}}",
-        "issues": ["reject variable-lost: count when count=other"],
+        "issues": [
+          "reject variable-lost: count when count=other"
+        ],
         "checks": [
           {
             "check": "term file",
@@ -436,7 +438,9 @@
         "source": "{name} added {count, plural, one {# photo} other {# photos}} to {album}.",
         "status": "rejected",
         "target": "{count, plural, other {{name}增加了#张照片,}}",
-        "issues": ["reject variable-lost: album when count=other"],
+        "issues": [
+          "reject variable-lost: album when count=other"
+        ],
         "checks": [
           {
             "check": "term photo",
@@ -544,7 +548,9 @@
         "source": "Open",
         "status": "review",
         "target": "开放",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -558,7 +564,9 @@
         "source": "Open",
         "status": "review",
         "target": "开放",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -572,7 +580,9 @@
         "source": "Book",
         "status": "review",
         "target": "书籍",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -586,7 +596,9 @@
         "source": "Book",
         "status": "review",
         "target": "书籍",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -600,7 +612,9 @@
         "source": "Order",
         "status": "review",
         "target": "命令",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -614,7 +628,9 @@
         "source": "Order",
         "status": "review",
         "target": "命令",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -628,7 +644,9 @@
         "source": "Draft",
         "status": "review",
         "target": "草案",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -642,7 +660,9 @@
         "source": "Close",
         "status": "review",
         "target": "接近",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -656,7 +676,9 @@
         "source": "Charge",
         "status": "review",
         "target": "收费",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -755,7 +777,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -793,7 +815,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "你是否想删除你的帐户?",
+        "target": "你确定你想删除你的帐户吗? 这不可能被撤销.",
         "issues": [],
         "checks": []
       },
@@ -825,7 +847,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "我们无法收取你的卡,请更新你的支付方式.",
+        "target": "我们无法收取你的卡. 请更新您的支付方式.",
         "issues": [],
         "checks": []
       },
@@ -834,7 +856,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": ",有什么问题,几分钟后再试一次.",
+        "target": "!! 有什么问题发生了. 几分钟后再试一次.",
         "issues": [],
         "checks": []
       },
@@ -843,7 +865,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "谢谢你的订单!",
+        "target": "谢谢你的订单! 当它发出时,我们会给你发邮件.",
         "issues": [],
         "checks": []
       },
@@ -888,7 +910,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "你的代码是482913,它在10分钟内过期.",
+        "target": "你的代码是482913. 时间到10分钟.",
         "issues": [],
         "checks": [
           {
@@ -952,11 +974,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 21.735975793189144,
-        "passed": 1,
+        "chrF": 22.715090874659918,
+        "passed": 0.98,
         "usage": {
-          "wallSeconds": 119.20425124999998,
-          "cpuSeconds": 411.882452,
+          "wallSeconds": 142.709590292,
+          "cpuSeconds": 491.599525,
           "characters": 6906,
           "messages": 50
         }

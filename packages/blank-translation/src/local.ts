@@ -164,16 +164,23 @@ export function localModel(options: LocalModelOptions = {}): Model {
             : `the NLLB model could not be loaded: ${describe(error)}`,
         );
       });
-      const out: string[] = [];
+      // Plural forms of one text share most of their sentences.
+      const done = new Map<string, string>();
       // One sentence per call. In a batch, transformers.js pads the shorter sentences, and NLLB then
       // answers every sentence after the first with a loop of words from other languages.
-      for (const sentence of sentences) {
+      const translateOne = async (sentence: string): Promise<string> => {
+        const known = done.get(sentence);
+        if (known !== undefined) return known;
         signal?.throwIfAborted();
         // A loop stops here instead of running for minutes. App text is short.
         const limit = Math.min(512, 32 + sentence.length * 2);
         const [result] = await translator([sentence], { ...settings, max_new_tokens: limit });
-        out.push(result?.translation_text ?? '');
-      }
+        const answer = result?.translation_text ?? '';
+        done.set(sentence, answer);
+        return answer;
+      };
+      const out: string[] = [];
+      for (const text of sentences) out.push(await bySentence(text, from, translateOne));
       return out;
     });
     queue = run.catch(() => undefined);
@@ -181,6 +188,49 @@ export function localModel(options: LocalModelOptions = {}): Model {
   };
 
   return sentenceModel(translate, { local: true });
+}
+
+/**
+ * Translates text one sentence at a time. Given two sentences in one call, NLLB and Opus-MT often
+ * translate only the first, and the checks cannot see that a sentence is missing.
+ */
+export async function bySentence(
+  text: string,
+  locale: string,
+  translateOne: (sentence: string) => Promise<string>,
+): Promise<string> {
+  let out = '';
+  for (const { sentence, space } of sentencesOf(text, locale)) {
+    const answer = (await translateOne(sentence)).trim();
+    // Japanese and Chinese put no space after "。", but a line break stays. From Japanese to English,
+    // the source has no space between its sentences, and "First.Second." needs one.
+    const closed = /[。！？]$/.test(answer);
+    out += answer + (closed && !space.includes('\n') ? '' : space || (closed ? '' : ' '));
+  }
+  return out.trimEnd();
+}
+
+// ICU ends a sentence after "Dr." or "No. 5", so a part that ends with one of these goes on.
+const ABBREVIATION =
+  /(?:^|[\s(])(?:\p{Lu}|Mr|Mrs|Ms|Dr|Prof|St|No|Nr|Inc|Ltd|Co|Corp|vs|approx|(?:\p{L}\.)+\p{L})\.$/u;
+
+/** The sentences of a text, each with the space that follows it. */
+function sentencesOf(text: string, locale: string): { sentence: string; space: string }[] {
+  const parts: { sentence: string; space: string }[] = [];
+  let carry = '';
+  for (const { segment } of new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(text)) {
+    const whole = carry + segment;
+    const sentence = whole.trimEnd();
+    if (ABBREVIATION.test(sentence)) {
+      carry = whole;
+      continue;
+    }
+    carry = '';
+    if (sentence.trim())
+      parts.push({ sentence: sentence.trim(), space: whole.slice(sentence.length) });
+  }
+  if (carry.trim()) parts.push({ sentence: carry.trim(), space: '' });
+  return parts;
 }
 
 async function importTransformers(): Promise<Transformers> {

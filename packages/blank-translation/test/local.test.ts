@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { translateCommand } from '../src/cli/commands.ts';
 import { blankTranslation, type Model, type ModelRequest } from '../src/index.ts';
-import { localModel, nllbCode, type SentenceTranslator, sentenceModel } from '../src/local.ts';
+import {
+  bySentence,
+  localModel,
+  nllbCode,
+  type SentenceTranslator,
+  sentenceModel,
+} from '../src/local.ts';
 import { translateMessages } from '../src/translate.ts';
 
 // A stand-in for NLLB: German for a few sentences, and it keeps numbers, as NLLB does.
@@ -229,6 +235,46 @@ describe('nllbCode', () => {
 
   test('takes a code for a language the list does not have', () => {
     expect(nllbCode('fy', { fy: 'fry_Latn' })).toBe('fry_Latn');
+  });
+});
+
+describe('bySentence', () => {
+  const seen: string[] = [];
+  const echo = async (sentence: string) => {
+    seen.push(sentence);
+    return `«${sentence}» `;
+  };
+
+  test('sends each sentence alone and keeps the space between them', async () => {
+    seen.length = 0;
+    const text = 'You can withdraw at any time. It does not affect 307 payments!\nThanks.';
+    expect(await bySentence(text, 'en', echo)).toBe(
+      '«You can withdraw at any time.» «It does not affect 307 payments!»\n«Thanks.»',
+    );
+    expect(seen).toEqual([
+      'You can withdraw at any time.',
+      'It does not affect 307 payments!',
+      'Thanks.',
+    ]);
+  });
+
+  test('keeps a title, an initial, a number sign and an acronym in their sentence', async () => {
+    seen.length = 0;
+    await bySentence('Ask Dr. Lee or J. Smith about No. 5. U.K. law applies.', 'en', echo);
+    expect(seen).toEqual(['Ask Dr. Lee or J. Smith about No. 5.', 'U.K. law applies.']);
+  });
+
+  test('puts a space between sentences from Japanese into English', async () => {
+    const english = async (s: string) => (s.startsWith('最初') ? 'First.' : 'Second.');
+    expect(await bySentence('最初です。次です。', 'ja', english)).toBe('First. Second.');
+  });
+
+  test('puts no space after a Japanese full stop', async () => {
+    const japanese = async (s: string) =>
+      s.startsWith('Pay') ? '支払ってください。' : '確認しました。';
+    expect(await bySentence('Pay now. Done.', 'en', japanese)).toBe(
+      '支払ってください。確認しました。',
+    );
   });
 });
 

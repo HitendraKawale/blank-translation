@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 112,
-  "peakMemoryMB": 769,
+  "peakMemoryMB": 796,
   "run": {
     "language": "ar",
     "load": {
-      "wallSeconds": 32.840210083,
-      "cpuSeconds": 7.34235,
+      "wallSeconds": 1.109342833,
+      "cpuSeconds": 1.063215,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 9.104751625000004,
-      "cpuSeconds": 43.028665,
+      "wallSeconds": 11.416481375000002,
+      "cpuSeconds": 52.170559,
       "characters": 2903,
       "messages": 61
     },
@@ -45,12 +45,12 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "ولا يؤثر الانسحاب على شرعية المعالجة التي تتم قبل الانسحاب.",
+        "target": "يمكنك سحب موافقتك في أي وقت. ولا يؤثر الانسحاب على مشروعية التجهيز الذي تم قبل الانسحاب.",
         "issues": [],
         "checks": [
           {
             "check": "term consent",
-            "pass": false
+            "pass": true
           }
         ]
       },
@@ -105,7 +105,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "وهذا الاتفاق تحكمه قوانين جمهورية ألمانيا الاتحادية، ومحاكم برلين لها اختصاص حصري.",
+        "target": "وهذا الاتفاق تحكمه قوانين جمهورية ألمانيا الاتحادية. ومحاكم برلين لها ولاية قضائية حصرية.",
         "issues": [],
         "checks": [
           {
@@ -248,7 +248,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "شروط الدفع: صافي 30 يوماً - ينطبق رسم متأخر قدره 1.5 في المائة شهرياً على الأرصدة المستحقة.",
+        "target": "صافي قيمة المدفوعات: 30 يوماً. وينطبق رسم متأخر قدره 1.5 في المائة شهريا على الأرصدة المستحقة.",
         "issues": [],
         "checks": [
           {
@@ -312,7 +312,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "اسئلة عن مشروع القانون الخاص بك؟ البريد الإلكتروني: biting@acme.example أو الاتصال +49 30 1234567.",
+        "target": "أسئلة عن مشروع قانونك؟ البريد الإلكتروني: biling@acme.example أو الاتصال +49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -396,7 +396,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, zero {لم يتبقِ في محاكمتك # يوم في محاكمتك} one {واحد من الأيام المتبقية في محاكمتك} two {بقي يومان في محاكمتك} few {ثلاثة أيام متبقية في محاكمتك} many {بقي # يوما في محاكمتك} other {بقيت # يوم في محاكمتك}}",
-        "issues": ["reject variable-lost: count when count=few"],
+        "issues": [
+          "reject variable-lost: count when count=few"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -425,7 +427,9 @@
         "source": "{name} added {count, plural, one {# photo} other {# photos}} to {album}.",
         "status": "rejected",
         "target": "{count, plural, zero {{name} إضافة صفر إلى صورة {album}.} one {{name} إضافة صورة واحدة إلى {album}.} two {{name} أضاف # صورة إلى {album}.} few {إضافة # صور إلى {album}.} many {أضيف {name} # صورة إلى {album}.} other {أضيف {name} # صورة إلى {album}.}}",
-        "issues": ["reject variable-lost: name when count=few"],
+        "issues": [
+          "reject variable-lost: name when count=few"
+        ],
         "checks": [
           {
             "check": "term photo",
@@ -462,7 +466,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {لقد انتهيت من المكان الرابع}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -479,7 +485,10 @@
         "source": "Hi <x0>{name}</x0>, welcome back!",
         "status": "rejected",
         "target": "مرحباً مرحباً بكم مرة أخرى",
-        "issues": ["reject variable-lost: name", "reject tag-lost: x0"],
+        "issues": [
+          "reject variable-lost: name",
+          "reject tag-lost: x0"
+        ],
         "checks": []
       },
       {
@@ -529,7 +538,9 @@
         "source": "Open",
         "status": "rejected",
         "target": "& & & & & & & & & & &",
-        "issues": ["reject no-words: the translation has no words"],
+        "issues": [
+          "reject no-words: the translation has no words"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -543,7 +554,9 @@
         "source": "Open",
         "status": "rejected",
         "target": "& & & & & & & & & & &",
-        "issues": ["reject no-words: the translation has no words"],
+        "issues": [
+          "reject no-words: the translation has no words"
+        ],
         "checks": []
       },
       {
@@ -552,7 +565,9 @@
         "source": "Book",
         "status": "review",
         "target": "الكتاب",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -566,7 +581,9 @@
         "source": "Book",
         "status": "review",
         "target": "الكتاب",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -580,7 +597,9 @@
         "source": "Order",
         "status": "review",
         "target": "الأمر الأمر",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": []
       },
       {
@@ -589,7 +608,9 @@
         "source": "Order",
         "status": "review",
         "target": "الأمر الأمر",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -603,7 +624,9 @@
         "source": "Draft",
         "status": "review",
         "target": "مشروع",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -617,7 +640,9 @@
         "source": "Close",
         "status": "review",
         "target": "& لا شيء",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -631,7 +656,9 @@
         "source": "Charge",
         "status": "rejected",
         "target": "",
-        "issues": ["reject no-words: the translation has no words"],
+        "issues": [
+          "reject no-words: the translation has no words"
+        ],
         "checks": []
       },
       {
@@ -725,7 +752,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -763,7 +790,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "هل أنت متأكد أنك تريد حذف حسابك؟ هذا لا يمكن التراجع عنه.",
+        "target": "هل أنت متأكد أنك تريد حذف حسابك؟ هذا لا يمكن أن يكون إلغاء.",
         "issues": [],
         "checks": []
       },
@@ -772,7 +799,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "مرحباً بعودتك، ارفعي من حيث توقفتي",
+        "target": "!! أُرجع ارفعي حيث توقفتي",
         "issues": [],
         "checks": []
       },
@@ -795,7 +822,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "لم نستطع أن نحمل بطاقتك رجاءً تحديث طريقة الدفع",
+        "target": "لم نستطع أن نحمل بطاقتك يرجى تحديث طريقة دفع المبلغ.",
         "issues": [],
         "checks": []
       },
@@ -804,7 +831,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "شيء ما حدث خطأ حاول مرة أخرى بعد دقائق",
+        "target": "! مُسَفَّفَفَفَةً -شيء ما حدث خطأ جرب مرة أخرى في بضع دقائق.",
         "issues": [],
         "checks": []
       },
@@ -813,7 +840,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "شكراً على طلبك سنرسل لك بريداً عندما تبحر",
+        "target": "شكراً على طلبك سنرسل لك رسالة بالبريد الإلكتروني عندما تبحر",
         "issues": [],
         "checks": []
       },
@@ -858,7 +885,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "رمزك 482913 سينتهي خلال 10 دقائق",
+        "target": "رمزك هو 482913 وتنتهي الدورة في غضون 10 دقائق.",
         "issues": [],
         "checks": [
           {
@@ -922,11 +949,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 52.57162353934811,
+        "chrF": 52.88310962572846,
         "passed": 1,
         "usage": {
-          "wallSeconds": 14.024080000000001,
-          "cpuSeconds": 61.269823,
+          "wallSeconds": 17.848377916999997,
+          "cpuSeconds": 74.303805,
           "characters": 6906,
           "messages": 50
         }

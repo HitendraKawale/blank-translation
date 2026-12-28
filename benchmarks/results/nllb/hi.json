@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3438,
+  "peakMemoryMB": 4080,
   "run": {
     "language": "hi",
     "load": {
-      "wallSeconds": 2.3361224579999997,
-      "cpuSeconds": 4.203029,
+      "wallSeconds": 2.8688519169999998,
+      "cpuSeconds": 4.8475,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 124.12345608300001,
-      "cpuSeconds": 380.31426,
+      "wallSeconds": 108.42653625,
+      "cpuSeconds": 381.322531,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "आप किसी भी समय अपनी सहमति वापस ले सकते हैं। वापस लेने से प्रसंस्करण की वैधता प्रभावित नहीं होती है।",
+        "target": "आप किसी भी समय अपनी सहमति वापस ले सकते हैं। वापसी से पहले किए गए प्रसंस्करण की वैधता प्रभावित नहीं होती है।",
         "issues": [],
         "checks": [
           {
@@ -105,7 +105,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "इस समझौते का शासन जर्मनी के संघीय गणराज्य के कानूनों द्वारा किया जाता है। बर्लिन के न्यायालयों का विशेष अधिकार है।",
+        "target": "यह समझौता जर्मनी के संघीय गणराज्य के कानूनों के अधीन है। बर्लिन की अदालतों का विशेष अधिकार है।",
         "issues": [],
         "checks": [
           {
@@ -248,7 +248,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "भुगतान की अवधिः 30 दिन शुद्ध। देर से होने वाले शेष राशि पर प्रति माह 1.5% का शुल्क लागू होता है।",
+        "target": "भुगतान की अवधिः 30 दिन। देर से होने वाले शेष राशि पर प्रति माह 1.5% का शुल्क लागू होता है।",
         "issues": [],
         "checks": [
           {
@@ -316,7 +316,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "बिलिंग@acme.example पर ईमेल करें या +49 30 1234567 पर कॉल करें।",
+        "target": "आपके बिल के बारे में प्रश्न? बिलिंग@acme.example पर ईमेल करें या +49 30 1234567 पर कॉल करें।",
         "issues": [],
         "checks": [
           {
@@ -400,7 +400,9 @@
         "source": "{count, plural, one {# day left in your trial} other {# days left in your trial}}",
         "status": "rejected",
         "target": "{count, plural, one {आपके परीक्षण में एक दिन बाकी है} other {आपके परीक्षण में # दिन शेष हैं}}",
-        "issues": ["reject variable-lost: count when count=one"],
+        "issues": [
+          "reject variable-lost: count when count=one"
+        ],
         "checks": [
           {
             "check": "term day",
@@ -451,7 +453,9 @@
         "source": "You have {count, plural, one {# seat} other {# seats}} left on the {plan} plan.",
         "status": "rejected",
         "target": "{count, plural, one {आप {plan} योजना पर एक सीट बाकी है.} other {आपके पास {plan} योजना पर # सीटें बची हैं।}}",
-        "issues": ["reject variable-lost: count when count=one"],
+        "issues": [
+          "reject variable-lost: count when count=one"
+        ],
         "checks": []
       },
       {
@@ -539,7 +543,9 @@
         "source": "Open",
         "status": "review",
         "target": "खुला",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -553,7 +559,9 @@
         "source": "Open",
         "status": "review",
         "target": "खुला",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": []
       },
       {
@@ -562,7 +570,9 @@
         "source": "Book",
         "status": "review",
         "target": "पुस्तक",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -576,7 +586,9 @@
         "source": "Book",
         "status": "review",
         "target": "पुस्तक",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -590,7 +602,9 @@
         "source": "Order",
         "status": "review",
         "target": "आदेश",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": []
       },
       {
@@ -599,7 +613,9 @@
         "source": "Order",
         "status": "review",
         "target": "आदेश",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -613,7 +629,9 @@
         "source": "Draft",
         "status": "review",
         "target": "मसौदा",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -627,7 +645,9 @@
         "source": "Close",
         "status": "review",
         "target": "निकट",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -641,7 +661,9 @@
         "source": "Charge",
         "status": "review",
         "target": "शुल्क",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": []
       },
       {
@@ -735,7 +757,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -773,7 +795,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "क्या आप सुनिश्चित हैं कि आप अपना खाता हटाना चाहते हैं?",
+        "target": "क्या आप सुनिश्चित हैं कि आप अपना खाता हटाना चाहते हैं? यह नहीं किया जा सकता है।",
         "issues": [],
         "checks": []
       },
@@ -782,7 +804,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "आपका स्वागत है वापस!",
+        "target": "आपका स्वागत है! आप जहां बंद कर दिया था शुरू.",
         "issues": [],
         "checks": []
       },
@@ -805,7 +827,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "हम आपके कार्ड को चार्ज नहीं कर सकते थे कृपया अपने भुगतान विधि को अपडेट करें।",
+        "target": "हम आपके कार्ड को चार्ज नहीं कर सकते थे। कृपया अपनी भुगतान विधि को अपडेट करें।",
         "issues": [],
         "checks": []
       },
@@ -814,7 +836,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "कुछ गलत हो गया है. कुछ मिनटों में फिर से कोशिश करें.",
+        "target": "ओप्स! कुछ गलत हो गया। कुछ मिनटों में फिर से कोशिश करें।",
         "issues": [],
         "checks": []
       },
@@ -823,7 +845,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "आदेश के लिए धन्यवाद! हम आप ईमेल करेंगे जब यह जहाज.",
+        "target": "आदेश के लिए धन्यवाद! हम आपको ईमेल करेंगे जब यह जहाज।",
         "issues": [],
         "checks": []
       },
@@ -868,7 +890,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "आपका कोड 482913 है, यह 10 मिनट में समाप्त हो जाता है।",
+        "target": "आपका कोड 482913 है। यह 10 मिनट में समाप्त हो जाता है.",
         "issues": [],
         "checks": [
           {
@@ -932,11 +954,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 56.273353024595686,
+        "chrF": 56.35015417906446,
         "passed": 1,
         "usage": {
-          "wallSeconds": 309.967506291,
-          "cpuSeconds": 773.825827,
+          "wallSeconds": 178.43605479200005,
+          "cpuSeconds": 623.055871,
           "characters": 6906,
           "messages": 50
         }

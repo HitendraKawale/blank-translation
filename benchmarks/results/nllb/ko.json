@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3639,
+  "peakMemoryMB": 3936,
   "run": {
     "language": "ko",
     "load": {
-      "wallSeconds": 2.1595095,
-      "cpuSeconds": 3.800337,
+      "wallSeconds": 2.355215792,
+      "cpuSeconds": 4.054257,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 81.752142792,
-      "cpuSeconds": 288.686838,
+      "wallSeconds": 86.844532,
+      "cpuSeconds": 306.843715,
       "characters": 2926,
       "messages": 62
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "귀하가 언제든지 동의를 취소할 수 있습니다. 취소는 취소 전에 수행된 처리의 합법성에 영향을 미치지 않습니다.",
+        "target": "언제든지 동의를 취소할 수 있습니다. 철회는 철회 이전에 실시된 처리의 합법성에 영향을 미치지 않습니다.",
         "issues": [],
         "checks": [
           {
@@ -109,7 +109,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "이 협정은 독일 연방 공화국의 법률에 의해 규정되어 있으며, 베를린의 법원은 독점적 관할권을 가진다.",
+        "target": "이 협정은 독일 연방 공화국의 법률에 의해 규정됩니다. 베를린의 법원은 독점적인 관할권을 가지고 있습니다.",
         "issues": [],
         "checks": [
           {
@@ -257,7 +257,7 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "지불 기간: 정해진 30일. 늦은 월 1.5%의 수수료가 유가금에 적용됩니다.",
+        "target": "지불 기간: 정해진 30일 늦은 월 1.5%의 수수료가 늦은 잔액에 적용됩니다.",
         "issues": [],
         "checks": [
           {
@@ -321,7 +321,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "청구서에 대한 질문? 빌링@acme.example에 이메일을 보내거나 +49 30 1234567에 전화하십시오.",
+        "target": "청구서에 대한 질문이 있나요? 빌링@acme.example에 이메일을 보내거나 +49 30 1234567에 전화하십시오.",
         "issues": [],
         "checks": [
           {
@@ -473,7 +473,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {네 번째로 끝냈어}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -541,7 +543,9 @@
         "source": "Open",
         "status": "review",
         "target": "열리",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -555,7 +559,9 @@
         "source": "Open",
         "status": "review",
         "target": "열리",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -569,7 +575,9 @@
         "source": "Book",
         "status": "review",
         "target": "책",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -583,7 +591,9 @@
         "source": "Book",
         "status": "review",
         "target": "책",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -597,7 +607,9 @@
         "source": "Order",
         "status": "review",
         "target": "명령",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -611,7 +623,9 @@
         "source": "Order",
         "status": "review",
         "target": "명령",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -625,7 +639,9 @@
         "source": "Draft",
         "status": "review",
         "target": "초안",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -639,7 +655,9 @@
         "source": "Close",
         "status": "review",
         "target": "가까이",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -653,7 +671,9 @@
         "source": "Charge",
         "status": "review",
         "target": "수수료",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -752,7 +772,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -790,7 +810,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "계정을 삭제하고 싶다는 확신이 있으신가요?",
+        "target": "계좌를 삭제하고 싶다고 확신하십니까? 이 일은 해제될 수 없습니다.",
         "issues": [],
         "checks": []
       },
@@ -799,7 +819,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "다시 환영합니다. 그만둔 곳에서 다시 시작하세요.",
+        "target": "다시 환영합니다! 그만둔 곳에서 계속해",
         "issues": [],
         "checks": []
       },
@@ -822,7 +842,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "카드 충전이 불가능해졌어요.",
+        "target": "우리카드가 부과할 수 없었어요 지불 방법을 업데이트해 주시기 바랍니다.",
         "issues": [],
         "checks": []
       },
@@ -831,7 +851,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "뭔가 잘못됐어 몇 분 후에 다시 시도해봐",
+        "target": "오프스! 뭔가 잘못됐어 몇 분 후에 다시 시도해 보세요.",
         "issues": [],
         "checks": []
       },
@@ -840,7 +860,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "주문은 고마워요 배송되면 메일로 보내드리죠",
+        "target": "주문을 주셔서 감사합니다! 발송되면 메일해줄게",
         "issues": [],
         "checks": []
       },
@@ -885,7 +905,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "코드 482913입니다 10분 후에 만료됩니다",
+        "target": "코드 482913입니다 10분 후에 만료됩니다.",
         "issues": [],
         "checks": [
           {
@@ -949,11 +969,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 30.896690771894633,
+        "chrF": 31.265224316333875,
         "passed": 1,
         "usage": {
-          "wallSeconds": 131.64915279199997,
-          "cpuSeconds": 463.707072,
+          "wallSeconds": 145.581143416,
+          "cpuSeconds": 505.932737,
           "characters": 6906,
           "messages": 50
         }

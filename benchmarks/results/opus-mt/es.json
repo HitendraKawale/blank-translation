@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 114,
-  "peakMemoryMB": 814,
+  "peakMemoryMB": 831,
   "run": {
     "language": "es",
     "load": {
-      "wallSeconds": 17.895914833999996,
-      "cpuSeconds": 5.501139,
+      "wallSeconds": 0.819931416,
+      "cpuSeconds": 1.008432,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 7.518145374999996,
-      "cpuSeconds": 35.108786,
+      "wallSeconds": 9.300003542,
+      "cpuSeconds": 42.249452,
       "characters": 2791,
       "messages": 56
     },
@@ -45,7 +45,7 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "Puede retirar su consentimiento en cualquier momento. La retirada no afecta a la legalidad del tratamiento realizado antes de la retirada.",
+        "target": "Puede retirar su consentimiento en cualquier momento. La retirada no afecta a la legalidad de la tramitación realizada antes de la retirada.",
         "issues": [],
         "checks": [
           {
@@ -339,7 +339,7 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "¿Preguntas sobre su factura? Envíe un correo electrónico a billing@acme.ejemplo o llame al +49 30 1234567.",
+        "target": "¿Preguntas sobre tu factura? Enviar un correo electrónico a billing@acme.ejemplo o llamar al +49 30 1234567.",
         "issues": [],
         "checks": [
           {
@@ -471,7 +471,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {Terminaste en cuarto lugar.}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -538,7 +540,9 @@
         "source": "Open",
         "status": "review",
         "target": "Abrir",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -552,7 +556,9 @@
         "source": "Open",
         "status": "review",
         "target": "Abrir",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -566,7 +572,9 @@
         "source": "Book",
         "status": "review",
         "target": "Libro",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -580,7 +588,9 @@
         "source": "Book",
         "status": "review",
         "target": "Libro",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -594,7 +604,9 @@
         "source": "Order",
         "status": "review",
         "target": "Orden",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -608,7 +620,9 @@
         "source": "Order",
         "status": "review",
         "target": "Orden",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -622,7 +636,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Proyecto",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -636,7 +652,9 @@
         "source": "Close",
         "status": "review",
         "target": "Cerrar",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -650,7 +668,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Carga",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -749,7 +769,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -787,7 +807,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "¿Seguro que desea borrar su cuenta? Esto no puede ser desdone.",
+        "target": "¿Seguro que quieres borrar tu cuenta? Esto no puede ser deshecho.",
         "issues": [],
         "checks": []
       },
@@ -796,7 +816,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "¡Bienvenidos de nuevo!",
+        "target": "¡Bienvenidos de nuevo! Sigue donde lo dejaste.",
         "issues": [],
         "checks": []
       },
@@ -819,7 +839,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "No pudimos cargar su tarjeta. Por favor actualice su método de pago.",
+        "target": "No pudimos cargar su tarjeta. Por favor, actualice su método de pago.",
         "issues": [],
         "checks": []
       },
@@ -828,7 +848,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "Algo salió mal, inténtalo de nuevo en unos minutos.",
+        "target": "¡Oops! Algo salió mal. Inténtalo de nuevo en unos minutos.",
         "issues": [],
         "checks": []
       },
@@ -837,7 +857,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "Gracias por su pedido! Le enviaremos un correo electrónico cuando se envía.",
+        "target": "Gracias por su pedido! Te enviaremos un email cuando lo envíe.",
         "issues": [],
         "checks": []
       },
@@ -882,7 +902,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Su código es 482913.",
+        "target": "Su código es 482913. Expira en 10 minutos.",
         "issues": [],
         "checks": [
           {
@@ -890,8 +910,8 @@
             "pass": true
           },
           {
-            "check": "digits (lost 10)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -946,11 +966,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 54.42191973707388,
+        "chrF": 54.23714899807886,
         "passed": 1,
         "usage": {
-          "wallSeconds": 14.723094499999998,
-          "cpuSeconds": 64.408746,
+          "wallSeconds": 18.086892959,
+          "cpuSeconds": 76.499073,
           "characters": 6906,
           "messages": 50
         }
@@ -958,11 +978,11 @@
       {
         "name": "dgt",
         "sentences": 50,
-        "chrF": 73.99244307511565,
+        "chrF": 73.96154272453558,
         "passed": 1,
         "usage": {
-          "wallSeconds": 15.093065374999998,
-          "cpuSeconds": 64.992879,
+          "wallSeconds": 17.996070625000005,
+          "cpuSeconds": 76.118073,
           "characters": 7290,
           "messages": 50
         }

@@ -6,18 +6,18 @@
   "machine": "Apple M2, 8 cores, 16 GB, Darwin 27.0.0, Node 24.19.0",
   "sample": 50,
   "modelMB": 870,
-  "peakMemoryMB": 3296,
+  "peakMemoryMB": 4423,
   "run": {
     "language": "es",
     "load": {
-      "wallSeconds": 2.3959847499999998,
-      "cpuSeconds": 3.664814,
+      "wallSeconds": 2.62718925,
+      "cpuSeconds": 4.32997,
       "characters": 13,
       "messages": 1
     },
     "suites": {
-      "wallSeconds": 72.41166020899999,
-      "cpuSeconds": 258.885556,
+      "wallSeconds": 100.231219167,
+      "cpuSeconds": 345.816108,
       "characters": 2791,
       "messages": 56
     },
@@ -45,12 +45,12 @@
         "id": "withdraw-consent",
         "source": "You may withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal.",
         "status": "accepted",
-        "target": "El retiro no afecta a la legalidad del tratamiento realizado antes de la retirada.",
+        "target": "Puede retirar su consentimiento en cualquier momento. La retirada no afecta a la legalidad del tratamiento efectuado antes de la retirada.",
         "issues": [],
         "checks": [
           {
             "check": "term consent",
-            "pass": false
+            "pass": true
           },
           {
             "check": "term lawfulness",
@@ -113,7 +113,7 @@
         "id": "governing-law",
         "source": "This Agreement is governed by the laws of the Federal Republic of Germany. The courts of Berlin have exclusive jurisdiction.",
         "status": "accepted",
-        "target": "El presente Acuerdo se rige por las leyes de la República Federal de Alemania y los tribunales de Berlín tienen competencia exclusiva.",
+        "target": "El presente Acuerdo se rige por las leyes de la República Federal de Alemania. Los tribunales de Berlín tienen jurisdicción exclusiva.",
         "issues": [],
         "checks": [
           {
@@ -271,12 +271,12 @@
         "id": "payment-terms",
         "source": "Payment terms: net 30 days. A late fee of 1.5% per month applies to overdue balances.",
         "status": "accepted",
-        "target": "Los términos de pago: 30 días netos.",
+        "target": "Termos de pago: 30 días netos. Se aplicará una tasa de retraso del 1,5% mensual a los saldos atrasados.",
         "issues": [],
         "checks": [
           {
-            "check": "digits (lost 15)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -339,16 +339,16 @@
         "id": "contact",
         "source": "Questions about your bill? Email billing@acme.example or call +49 30 1234567.",
         "status": "accepted",
-        "target": "¿Cuáles son las preguntas sobre su factura?",
+        "target": "¿Preguntas sobre su cuenta? Envía un correo electrónico a billing@acme.example o llame al +49 30 1234567.",
         "issues": [],
         "checks": [
           {
             "check": "keep billing@acme.example",
-            "pass": false
+            "pass": true
           },
           {
-            "check": "digits (lost 49301234567)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -471,7 +471,9 @@
         "source": "You finished in {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
         "status": "rejected",
         "target": "{place, selectordinal, other {Terminaste en cuarto lugar.}}",
-        "issues": ["reject variable-lost: place when place=other"],
+        "issues": [
+          "reject variable-lost: place when place=other"
+        ],
         "checks": []
       },
       {
@@ -538,7 +540,9 @@
         "source": "Open",
         "status": "review",
         "target": "Abriendo",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (verb)",
@@ -552,7 +556,9 @@
         "source": "Open",
         "status": "review",
         "target": "Abriendo",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term open (state)",
@@ -566,7 +572,9 @@
         "source": "Book",
         "status": "review",
         "target": "Libro",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (reserve)",
@@ -580,7 +588,9 @@
         "source": "Book",
         "status": "review",
         "target": "Libro",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term book (noun)",
@@ -594,7 +604,9 @@
         "source": "Order",
         "status": "review",
         "target": "Orden",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (sequence)",
@@ -608,7 +620,9 @@
         "source": "Order",
         "status": "review",
         "target": "Orden",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term order (purchase)",
@@ -622,7 +636,9 @@
         "source": "Draft",
         "status": "review",
         "target": "Proyecto",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term draft (unsent)",
@@ -636,7 +652,9 @@
         "source": "Close",
         "status": "review",
         "target": "Muy cerca",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term close (verb)",
@@ -650,7 +668,9 @@
         "source": "Charge",
         "status": "review",
         "target": "Cargo",
-        "issues": ["review no-context: a short label translated without its context"],
+        "issues": [
+          "review no-context: a short label translated without its context"
+        ],
         "checks": [
           {
             "check": "term charge (battery)",
@@ -749,7 +769,7 @@
         "issues": [],
         "checks": [
           {
-            "check": "keep Ctrl+K",
+            "check": "term shortcut",
             "pass": true
           }
         ]
@@ -787,7 +807,7 @@
         "id": "delete-account",
         "source": "Are you sure you want to delete your account? This cannot be undone.",
         "status": "accepted",
-        "target": "¿Estás seguro de que quieres borrar tu cuenta?",
+        "target": "¿Estás seguro de que quieres borrar tu cuenta? Esto no puede ser deshecho.",
         "issues": [],
         "checks": []
       },
@@ -796,7 +816,7 @@
         "id": "welcome-back",
         "source": "Welcome back! Pick up where you left off.",
         "status": "accepted",
-        "target": "Bienvenido de vuelta, retoma donde dejaste.",
+        "target": "¡Bienvenido de vuelta! Continúa donde dejaste.",
         "issues": [],
         "checks": []
       },
@@ -819,7 +839,7 @@
         "id": "card-declined",
         "source": "We couldn't charge your card. Please update your payment method.",
         "status": "accepted",
-        "target": "No pudimos cargar su tarjeta, por favor actualice su método de pago.",
+        "target": "No pudimos cargar tu tarjeta. Por favor actualice su método de pago.",
         "issues": [],
         "checks": []
       },
@@ -828,7 +848,7 @@
         "id": "oops",
         "source": "Oops! Something went wrong. Try again in a few minutes.",
         "status": "accepted",
-        "target": "Algo salió mal, vuelve a intentarlo en unos minutos.",
+        "target": "¡Oops! ¡Qué bueno! Algo salió mal. Intente de nuevo en unos minutos.",
         "issues": [],
         "checks": []
       },
@@ -837,7 +857,7 @@
         "id": "order-thanks",
         "source": "Thanks for your order! We'll email you when it ships.",
         "status": "accepted",
-        "target": "Gracias por el pedido, te enviamos un correo electrónico cuando se envíe.",
+        "target": "Gracias por su pedido! Te enviaremos un correo electrónico cuando se envíe.",
         "issues": [],
         "checks": []
       },
@@ -882,7 +902,7 @@
         "id": "one-time-code",
         "source": "Your code is 482913. It expires in 10 minutes.",
         "status": "accepted",
-        "target": "Su código es 482913.",
+        "target": "Su código es 482913. Se expira en 10 minutos.",
         "issues": [],
         "checks": [
           {
@@ -890,8 +910,8 @@
             "pass": true
           },
           {
-            "check": "digits (lost 10)",
-            "pass": false
+            "check": "digits",
+            "pass": true
           }
         ]
       },
@@ -946,11 +966,11 @@
       {
         "name": "flores",
         "sentences": 50,
-        "chrF": 55.01826080306839,
+        "chrF": 55.077838547763065,
         "passed": 1,
         "usage": {
-          "wallSeconds": 177.75449258299997,
-          "cpuSeconds": 612.190958,
+          "wallSeconds": 190.224312042,
+          "cpuSeconds": 654.737233,
           "characters": 6906,
           "messages": 50
         }
@@ -958,11 +978,11 @@
       {
         "name": "dgt",
         "sentences": 50,
-        "chrF": 71.05680779920702,
+        "chrF": 71.02203856574295,
         "passed": 1,
         "usage": {
-          "wallSeconds": 178.03469462500001,
-          "cpuSeconds": 611.249487,
+          "wallSeconds": 184.795121292,
+          "cpuSeconds": 634.628284,
           "characters": 7290,
           "messages": 50
         }
